@@ -1,2 +1,2 @@
 # Add-On-Generator
-a
+GoogleAIモードを使用しました
