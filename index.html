@@ -471,6 +471,8 @@
             <option value="team clear">全チーム解散 (team clear)</option>
             <option value="team ff">味方ダメージ切替 (team ff / true|false)</option>
             <option value="no_fall">落下ダメージ無効 (no_fall / true|false)</option>
+            <option value="fire">対象を炎上・消火 (fire / 秒数 または extinguish)</option>
+            <option value="fire area">範囲内の敵を炎上 (fire area / X Y Z 半径 秒数 self:false team:false)</option>
             <option value="name">表示名変更 (name / 例: §b[{tag:job_|冒険者}] {name} / reset)</option>
             <option value="cd set">CT開始 (cd set / スキル名 tick数)</option>
             <option value="cd clear">CT解除 (cd clear / スキル名)</option>
@@ -920,6 +922,20 @@
         "scriptevent cohel:random_tag @e[type=zombie,r=20] 3 boss_target",
         "scriptevent cohel:random_tag @e[r=15]",
         "execute as @a[tag=cohel:rclick_trig] at @s run scriptevent cohel:random_exec @e[r=15,rm=0.1,family=!inanimate] 2 execute at @s run summon lightning_bolt ~ ~ ~"
+      ]
+    },
+    {
+      id: "cohel:fire",
+      short: "対象・範囲内の敵を任意秒数燃やす（炎上・消火・cohel:damage連動）",
+      detail: `プレイヤーやモブ・Botを指定秒数の間炎上させたり、即座に消火したりできます。また、<code>cohel:damage</code> の後ろに <code>fire:5</code> を付けることでもダメージと同時に5秒間燃やせます。`,
+      args: [
+        ["&lt;秒数&gt; / extinguish / off", "実行者（<code>@s</code>）を指定秒数燃やす（<code>0</code> または <code>extinguish</code> で消火）"],
+        ["area &lt;X Y Z&gt; &lt;半径&gt; &lt;秒数&gt; [self:false] [team:false]", "指定座標の周囲にいる敵を一斉に炎上させる（コマブロ単体対応）"]
+      ],
+      examples: [
+        "execute as @e[type=zombie,r=10] run scriptevent cohel:fire 5",
+        "execute as @p run scriptevent cohel:fire extinguish",
+        "execute as @a[tag=cohel:rclick_trig] run scriptevent cohel:damage ray 25 8 1.5 self:false team:false fire:5"
       ]
     },
 
@@ -3236,6 +3252,56 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
         return;
     }
 
+    if (id === "cohel:fire") {
+        if (!sourceEntity) return;
+        const parts = message.trim().split(/\s+/).filter(Boolean);
+        const sub = (parts[0] || "").toLowerCase();
+
+        if (sub === "area") {
+            if (parts.length < 6) return;
+            const baseLoc = sourceEntity.location;
+            const ax = parseRelCoord(parts[1], baseLoc.x);
+            const ay = parseRelCoord(parts[2], baseLoc.y);
+            const az = parseRelCoord(parts[3], baseLoc.z);
+            const rad = Math.max(0.2, parseFloat(parts[4]) || 3);
+            const sec = Math.max(0, parseFloat(parts[5]) || 5);
+            if ([ax, ay, az].some(Number.isNaN)) return;
+
+            let excludeSelf = true;
+            let excludeTeam = true;
+            for (let i = 6; i < parts.length; i++) {
+                const tok = parts[i].toLowerCase();
+                if (tok.startsWith("self:")) excludeSelf = tok.slice(5) !== "true";
+                else if (tok.startsWith("team:")) excludeTeam = tok.slice(5) !== "true";
+            }
+            const myTeam = playerTeamMap.get(sourceEntity.id) || "";
+            const targets = sourceEntity.dimension.getEntities({ location: { x: ax, y: ay, z: az }, maxDistance: rad, excludeFamilies: ["inanimate"] });
+            for (const t of targets) {
+                if (!t || !t.isValid) continue;
+                if (excludeSelf && t.id === sourceEntity.id) continue;
+                if (excludeTeam && myTeam && playerTeamMap.get(t.id) === myTeam) continue;
+                try {
+                    if (sec > 0) t.setOnFire(sec, true);
+                    else t.extinguishFire(true);
+                } catch { }
+            }
+            return;
+        }
+
+        if (sub === "off" || sub === "extinguish" || sub === "stop") {
+            try { sourceEntity.extinguishFire(true); } catch { }
+            return;
+        }
+        const sec = parseFloat(sub);
+        if (!Number.isNaN(sec)) {
+            try {
+                if (sec > 0) sourceEntity.setOnFire(sec, true);
+                else sourceEntity.extinguishFire(true);
+            } catch { }
+        }
+        return;
+    }
+
     if (id === "cohel:team") {
         const parts = message.trim().split(/\s+/).filter(Boolean);
         const sub = (parts[0] || "").toLowerCase();
@@ -3293,6 +3359,7 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
         let excludeSelf = true;
         let excludeTeam = true;
         let dmgCause = "magic";
+        let fireSec = 0;
         const numArgs = [];
 
         for (let i = 1; i < parts.length; i++) {
@@ -3300,6 +3367,7 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
             if (tok.startsWith("self:")) excludeSelf = tok.slice(5).toLowerCase() !== "true";
             else if (tok.startsWith("team:")) excludeTeam = tok.slice(5).toLowerCase() !== "true";
             else if (tok.startsWith("type:")) dmgCause = tok.slice(5) || "magic";
+            else if (tok.startsWith("fire:")) fireSec = Math.max(0, parseFloat(tok.slice(5)) || 0);
             else numArgs.push(tok);
         }
 
@@ -3312,7 +3380,10 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
         };
         const dealDmg = (ent, amount) => {
             if (!canHit(ent) || amount <= 0) return;
-            try { ent.applyDamage(amount, { cause: dmgCause, damagingEntity: sourceEntity }); } catch { }
+            try {
+                ent.applyDamage(amount, { cause: dmgCause, damagingEntity: sourceEntity });
+                if (fireSec > 0) ent.setOnFire(fireSec, true);
+            } catch { }
         };
 
         const dim = sourceEntity.dimension;
@@ -4549,6 +4620,12 @@ const HELP_ENTRIES = [
       title: "cohel:random_tag / random_exec（全エンティティ版 @r）",
       desc: "全セレクター引数対応で、条件に合うエンティティから指定人数をランダム抽選してタグ付与・コマンド実行します（コマブロ単体対応）。\n\n§e【書式】§r\n・cohel:random_tag [セレクター] [人数] [タグ名] [keep] (省略時は1人・cohel:picked)\n・cohel:random_exec [セレクター] [人数] [コマンド]",
       sample: "/scriptevent cohel:random_tag @e[type=zombie,r=20] 3 boss_target"
+    },
+    {
+      key: "fire",
+      title: "cohel:fire（炎上・消火 / damage fire連動）",
+      desc: "プレイヤーやモブを指定秒数燃やしたり消火したりします。damageコマンドの後ろに fire:5 を付けても炎上させられます。\n\n§e【書式】§r\n・cohel:fire [秒数] / extinguish\n・cohel:fire area [X Y Z] [半径] [秒数] [self:false] [team:false]",
+      sample: "/scriptevent cohel:damage ray 25 8 1.5 self:false team:false fire:5"
     },
 
 ];
