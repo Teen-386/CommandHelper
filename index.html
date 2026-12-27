@@ -176,20 +176,38 @@
   </div>
 
  <div id="view-tags" class="view hidden">
+
     <div class="card">
-      <h2>🏷 自動付与タグ一覧（すべて <code>cohel:</code> 接頭辞付き）</h2>
+      <h2>🏷 自動付与タグ一覧（タグ名 ｜ つくとき）</h2>
+      <p style="font-size:0.84rem; color:var(--muted); margin-top:0;"><code>_hold</code>＝している間ずっと ／ <code>_trig</code>＝始めた瞬間1tickだけ付与</p>
       <table>
-        <tr><th>カテゴリ</th><th>タグ名</th><th>仕様</th></tr>
-        <tr><td>基本行動（継続 / 一瞬）</td><td><code>cohel:sneak_hold</code> / <code>cohel:sneak_trig</code><br><code>jump</code>, <code>swim</code>, <code>sprint</code>, <code>idle</code>, <code>ground</code>, <code>water</code></td><td><code>_hold</code> は継続中ずっと、<br><code>_trig</code> は始めた1tickだけ付与</td></tr>
-        <tr><td>移動方向（継続 / 一瞬）</td><td><code>cohel:move_f_hold</code> / <code>cohel:move_f_trig</code><br><code>move_b</code>（後）, <code>move_l</code>（左）, <code>move_r</code>（右）</td><td>視線基準の前後左右移動を検知</td></tr>
-        <tr><td>単発イベント（1tick）</td><td><code>cohel:rclick_trig</code>, <code>cohel:lclick_trig</code><br><code>cohel:break_trig</code>, <code>cohel:place_trig</code><br><code>cohel:death_trig</code>, <code>cohel:kill_trig</code><br><code>cohel:login_bonus_trig</code>, <code>cohel:chat_trig</code></td><td>発生した瞬間1tickだけ付与<br>（<code>login_bonus_trig</code> は日本時間0時切替、<br><code>chat_trig</code> はチャット送信瞬間）</td></tr>
-        <tr><td>対象ID別イベント（1tick）</td><td><code>cohel:kill_&lt;ID&gt;_trig</code><br><code>cohel:break_&lt;ID&gt;_trig</code><br><code>cohel:place_&lt;ID&gt;_trig</code></td><td>例: <code>cohel:kill_zombie_trig</code>,<br><code>cohel:break_diamond_ore_trig</code></td></tr>
-        <tr><td>最後のクリック原因（継続）</td><td><code>cohel:rclick_cause_air</code> / <code>_block</code> / <code>_entity</code><br><code>cohel:lclick_cause_block</code> / <code>_entity</code></td><td>次に別のクリックをするまで保持<br>（具体的なIDは <code>{rclick_cause}</code> 等で取得）</td></tr>
-        <tr><td>チャット内容・状態</td><td><code>cohel:chat:&lt;送った内容&gt;</code><br><code>cohel:chat_canceled</code></td><td>直前に送信したチャット内容を保持<br>（<code>cohel:chat_tag false</code> でオフ可能）</td></tr>
-        <tr><td>端末・手持ち・視線・Bot・CD</td><td><code>cohel:dev_pc</code> / <code>_mobile</code> / <code>_console</code><br><code>cohel:hand_&lt;ID&gt;</code>, <code>cohel:ray_target</code><br><code>cohel:bot</code>, <code>cohel:cd_&lt;名前&gt;</code>, <code>cohel:form_1...</code></td><td>端末識別、手持ちID、視線対象、Bot識別、CT中、フォーム選択番号</td></tr>
+        <tr><th>タグ名（すべて <code>cohel:</code> 付き）</th><th>つくとき（条件・タイミング）</th></tr>
+        <tr><td><code>sneak_hold</code> / <code>sneak_trig</code></td><td>しゃがみ中 ／ しゃがみ始めた瞬間</td></tr>
+        <tr><td><code>jump_hold</code> / <code>jump_trig</code></td><td>ジャンプ入力中 ／ ジャンプした瞬間</td></tr>
+        <tr><td><code>sprint_hold</code> / <code>sprint_trig</code></td><td>ダッシュ中 ／ 走り始めた瞬間</td></tr>
+        <tr><td><code>swim_hold</code> / <code>swim_trig</code></td><td>泳いでいる間 ／ 泳ぎ始めた瞬間</td></tr>
+        <tr><td><code>glide_hold</code> / <code>glide_trig</code></td><td>エリトラ滑空中 ／ 滑空し始めた瞬間</td></tr>
+        <tr><td><code>ride_hold</code> / <code>ride_trig</code></td><td>乗り物に乗っている間 ／ 乗った瞬間</td></tr>
+        <tr><td><code>climb_hold</code> / <code>climb_trig</code></td><td>ハシゴ・ツタ登り中 ／ 登り始めた瞬間</td></tr>
+        <tr><td><code>emote_hold</code> / <code>emote_trig</code></td><td>エモート再生中 ／ 始めた瞬間</td></tr>
+        <tr><td><code>ground_hold</code> / <code>ground_trig</code></td><td>地面に足がついている間 ／ 着地した瞬間</td></tr>
+        <tr><td><code>air_hold</code> / <code>falling_hold</code></td><td>空中にいる間（滞空中） ／ 下向きに落下している間</td></tr>
+        <tr><td><code>water_hold</code> / <code>water_trig</code></td><td>水中にいる間 ／ 水に入った瞬間</td></tr>
+        <tr><td><code>idle_hold</code> / <code>idle_trig</code></td><td>完全に静止している間 ／ 立ち止まった瞬間</td></tr>
+        <tr><td><code>fire_hold</code> / <code>low_hp_hold</code></td><td>体が燃えている間 ／ 残りHPが30%以下のピンチ中</td></tr>
+        <tr><td><code>move_f</code> / <code>move_b</code> / <code>move_l</code> / <code>move_r</code> (<code>_hold</code> / <code>_trig</code>)</td><td>視線基準の前・後・左・右へ移動中 ／ 始めた瞬間</td></tr>
+        <tr><td><code>rclick_trig</code> / <code>lclick_trig</code> / <code>sneak_rclick_trig</code></td><td>右クリック瞬間 ／ 左クリック瞬間 ／ しゃがみ＋右クリック瞬間</td></tr>
+        <tr><td><code>rclick_cause_air</code> / <code>_block</code> / <code>_entity</code></td><td>最後の右クリック対象（空中・ブロック・モブ）</td></tr>
+        <tr><td><code>lclick_cause_block</code> / <code>_entity</code></td><td>最後の左クリック対象（ブロック・モブ）</td></tr>
+        <tr><td><code>break_trig</code> / <code>place_trig</code></td><td>ブロック破壊瞬間 ／ ブロック設置瞬間（<code>break_&lt;ID&gt;_trig</code> 等も付与）</td></tr>
+        <tr><td><code>hurt_trig</code> / <code>death_trig</code> / <code>kill_trig</code> / <code>projectile_hit_trig</code></td><td>被ダメ瞬間 ／ 死亡瞬間 ／ キル瞬間 ／ 弾ヒット瞬間（<code>hurt_cause_*</code> 等も付与）</td></tr>
+        <tr><td><code>chat_trig</code> / <code>chat:&lt;内容&gt;</code> / <code>login_bonus_trig</code></td><td>チャット送信瞬間 ／ 直前の発言内容 ／ 日替わり初ログイン瞬間</td></tr>
+        <tr><td><code>dev_pc</code> / <code>dev_mobile</code> / <code>dev_console</code></td><td>操作端末（PC・スマホ・家庭用機）</td></tr>
+        <tr><td><code>hand_&lt;ID&gt;</code> / <code>ground_&lt;ID&gt;</code> / <code>dim_&lt;次元&gt;</code></td><td>手持ちアイテムID ／ 足元ブロックID ／ 現在ディメンション</td></tr>
+        <tr><td><code>ray_target</code> / <code>bot</code> / <code>cd_&lt;名&gt;</code> / <code>team_&lt;名&gt;</code> / <code>no_fall</code> / <code>picked</code></td><td>視線対象 ／ Bot ／ CT中 ／ チーム所属 ／ 落下無効 ／ ランダム抽選</td></tr>
       </table>
     </div>
-    
+
     <div class="card">
       <h2>📖 自動タグの使い分け・組み合わせテクニック</h2>
       <table>
@@ -457,6 +475,8 @@
             <option value="cd set">CT開始 (cd set / スキル名 tick数)</option>
             <option value="cd clear">CT解除 (cd clear / スキル名)</option>
             <option value="tag_clear">接頭辞タグ全削除 (tag_clear / 例: job_)</option>
+            <option value="random_tag">全エンティティ@r・タグ付与 (random_tag / @e[r=15] 人数 タグ名)</option>
+            <option value="random_exec">全エンティティ@r・コマンド実行 (random_exec / @e[r=15] 人数 コマンド)</option>
             <option value="lock">操作ロック (lock / move|camera|jump|sneak|all true|false)</option>
             <option value="setting">アドオン動作設定UI (setting / 空欄でUI表示)</option>
             <option value="login">ログイン管理 (login / reset / check)</option>
@@ -886,6 +906,20 @@
       examples: [
         "execute as @a run scriptevent cohel:no_fall true",
         "tag @p add cohel:no_fall"
+      ]
+    },
+    {
+      id: "cohel:random_tag / random_exec",
+      short: "全セレクター引数＆抽選人数対応の全エンティティ版 @r（タグ付与・コマンド実行・コマブロ単体対応）",
+      detail: `<code>@e[type=zombie,r=20,tag=!a,scores={hp=10..}]</code> のようにバニラ全セレクター引数に対応し、指定した人数（体数）をランダムに抽選して<strong>タグ付与</strong>または<strong>コマンド実行</strong>を行います。コマンドブロック単体からでもその座標基準で動作します。`,
+      args: [
+        ["cohel:random_tag &lt;セレクター&gt; [人数] [タグ名] [keep]", "抽選された対象にタグを付与（人数省略時は<code>c=</code>または1体、タグ名省略時は<code>cohel:picked</code>。<code>keep</code>なしなら前回の同タグを自動解除）"],
+        ["cohel:random_exec &lt;セレクター&gt; [人数] &lt;コマンド&gt;", "抽選された対象を<code>@s</code>としてコマンドを実行（人数は省略可、<code>c=3</code>でも指定可）"]
+      ],
+      examples: [
+        "scriptevent cohel:random_tag @e[type=zombie,r=20] 3 boss_target",
+        "scriptevent cohel:random_tag @e[r=15]",
+        "execute as @a[tag=cohel:rclick_trig] at @s run scriptevent cohel:random_exec @e[r=15,rm=0.1,family=!inanimate] 2 execute at @s run summon lightning_bolt ~ ~ ~"
       ]
     },
 
@@ -1808,6 +1842,192 @@ function parseRelCoord(token, baseVal) {
     const offsetStr = s.slice(1);
     return baseVal + (offsetStr === "" ? 0 : (parseFloat(offsetStr) || 0));
 }
+function selectRandomEntities(selectorStr, originEntity, overrideCount = null) {
+    const raw = String(selectorStr || "").trim();
+    const match = raw.match(/^(@[eaprs])(?:\[(.*)\])?$/i);
+    if (!match) return [];
+    const base = match[1].toLowerCase();
+    const argsRaw = match[2] || "";
+
+    let count = 1;
+    const tagInc = [], tagExc = [];
+    const typeInc = [], typeExc = [];
+    const famInc = [], famExc = [];
+    const nameInc = [], nameExc = [];
+    const modeInc = [], modeExc = [];
+    const scoreConds = [];
+    let cx = originEntity?.location?.x ?? 0;
+    let cy = originEntity?.location?.y ?? 0;
+    let cz = originEntity?.location?.z ?? 0;
+    let rMax = null, rMin = null;
+    let dx = null, dy = null, dz = null;
+    let rxMax = null, rxMin = null, ryMax = null, ryMin = null;
+    let lMax = null, lMin = null;
+
+    if (argsRaw.trim() !== "") {
+        const tokens = [];
+        let cur = "", braceDepth = 0, inQuote = false;
+        for (let i = 0; i < argsRaw.length; i++) {
+            const ch = argsRaw[i];
+            if (ch === '"') inQuote = !inQuote;
+            if (!inQuote) {
+                if (ch === "{") braceDepth++;
+                else if (ch === "}") braceDepth--;
+            }
+            if (ch === "," && braceDepth === 0 && !inQuote) {
+                tokens.push(cur.trim());
+                cur = "";
+            } else {
+                cur += ch;
+            }
+        }
+        if (cur.trim()) tokens.push(cur.trim());
+
+        for (const tok of tokens) {
+            const eq = tok.indexOf("=");
+            if (eq === -1) continue;
+            const k = tok.slice(0, eq).trim().toLowerCase();
+            let v = tok.slice(eq + 1).trim();
+            const isNeg = v.startsWith("!");
+            if (isNeg) v = v.slice(1).trim();
+            if (v.startsWith('"') && v.endsWith('"')) v = v.slice(1, -1);
+
+            if (k === "c") { const n = parseInt(v, 10); if (!Number.isNaN(n) && n !== 0) count = Math.abs(n); }
+            else if (k === "x") cx = parseRelCoord(v, cx);
+            else if (k === "y") cy = parseRelCoord(v, cy);
+            else if (k === "z") cz = parseRelCoord(v, cz);
+            else if (k === "r") rMax = parseFloat(v);
+            else if (k === "rm") rMin = parseFloat(v);
+            else if (k === "dx") dx = parseFloat(v);
+            else if (k === "dy") dy = parseFloat(v);
+            else if (k === "dz") dz = parseFloat(v);
+            else if (k === "rx") rxMax = parseFloat(v);
+            else if (k === "rxm") rxMin = parseFloat(v);
+            else if (k === "ry") ryMax = parseFloat(v);
+            else if (k === "rym") ryMin = parseFloat(v);
+            else if (k === "l") lMax = parseInt(v, 10);
+            else if (k === "lm") lMin = parseInt(v, 10);
+            else if (k === "tag") { (isNeg ? tagExc : tagInc).push(v); }
+            else if (k === "type") {
+                const tid = v.includes(":") ? v : `minecraft:${v}`;
+                (isNeg ? typeExc : typeInc).push(tid);
+            } else if (k === "family") { (isNeg ? famExc : famInc).push(v); }
+            else if (k === "name") { (isNeg ? nameExc : nameInc).push(v); }
+            else if (k === "m") {
+                const gmMap = { "0": "survival", "s": "survival", "survival": "survival", "1": "creative", "c": "creative", "creative": "creative", "2": "adventure", "a": "adventure", "adventure": "adventure", "6": "spectator", "sp": "spectator", "spectator": "spectator" };
+                const gm = gmMap[v.toLowerCase()] || v.toLowerCase();
+                (isNeg ? modeExc : modeInc).push(gm);
+            } else if (k === "scores" && v.startsWith("{") && v.endsWith("}")) {
+                const inner = v.slice(1, -1);
+                for (const pair of inner.split(",")) {
+                    const peq = pair.indexOf("=");
+                    if (peq === -1) continue;
+                    const sName = pair.slice(0, peq).trim();
+                    let sVal = pair.slice(peq + 1).trim();
+                    const sNeg = sVal.startsWith("!");
+                    if (sNeg) sVal = sVal.slice(1).trim();
+                    scoreConds.push({ name: sName, raw: sVal, neg: sNeg });
+                }
+            }
+        }
+    }
+
+    if (overrideCount !== null && overrideCount > 0) count = overrideCount;
+
+    const dim = originEntity?.dimension || world.getDimension("overworld");
+    let pool = [];
+    if (base === "@s") {
+        pool = (originEntity && originEntity.isValid && originEntity.typeId !== "minecraft:command_block") ? [originEntity] : [];
+    } else if (base === "@a" || base === "@p" || base === "@r") {
+        pool = dim.getPlayers();
+    } else {
+        pool = dim.getEntities();
+    }
+
+    const filtered = pool.filter(ent => {
+        if (!ent || !ent.isValid) return false;
+        const loc = ent.location;
+
+        if (dx !== null || dy !== null || dz !== null) {
+            const bx = dx ?? 0, by = dy ?? 0, bz = dz ?? 0;
+            const minX = Math.min(cx, cx + bx), maxX = Math.max(cx, cx + bx) + 1;
+            const minY = Math.min(cy, cy + by), maxY = Math.max(cy, cy + by) + 1;
+            const minZ = Math.min(cz, cz + bz), maxZ = Math.max(cz, cz + bz) + 1;
+            if (loc.x < minX || loc.x > maxX || loc.y < minY || loc.y > maxY || loc.z < minZ || loc.z > maxZ) return false;
+        }
+        if (rMax !== null || rMin !== null) {
+            const dist = Math.hypot(loc.x - cx, loc.y - cy, loc.z - cz);
+            if (rMax !== null && dist > rMax) return false;
+            if (rMin !== null && dist < rMin) return false;
+        }
+
+        if (typeInc.length > 0 && !typeInc.includes(ent.typeId)) return false;
+        if (typeExc.includes(ent.typeId)) return false;
+
+        if (famInc.length > 0 || famExc.length > 0) {
+            const tf = ent.getComponent("minecraft:type_family");
+            const fams = tf ? tf.getTypeFamilies() : [];
+            if (famInc.length > 0 && !famInc.every(f => fams.includes(f))) return false;
+            if (famExc.some(f => fams.includes(f))) return false;
+        }
+
+        for (const t of tagInc) {
+            if (t === "") { if (ent.getTags().length > 0) return false; }
+            else if (!ent.hasTag(t)) return false;
+        }
+        for (const t of tagExc) {
+            if (t === "") { if (ent.getTags().length === 0) return false; }
+            else if (ent.hasTag(t)) return false;
+        }
+
+        const eName = ent.nameTag || ent.name || "";
+        if (nameInc.length > 0 && !nameInc.includes(eName)) return false;
+        if (nameExc.includes(eName)) return false;
+
+        if (rxMax !== null || rxMin !== null || ryMax !== null || ryMin !== null) {
+            const rot = ent.getRotation ? ent.getRotation() : { x: 0, y: 0 };
+            if (rxMax !== null && rot.x > rxMax) return false;
+            if (rxMin !== null && rot.x < rxMin) return false;
+            if (ryMax !== null && rot.y > ryMax) return false;
+            if (ryMin !== null && rot.y < ryMin) return false;
+        }
+
+        if (modeInc.length > 0 || modeExc.length > 0) {
+            if (ent.typeId !== "minecraft:player") return false;
+            const gm = String(ent.getGameMode?.() || "").toLowerCase();
+            if (modeInc.length > 0 && !modeInc.includes(gm)) return false;
+            if (modeExc.includes(gm)) return false;
+        }
+
+        if (lMax !== null || lMin !== null) {
+            if (ent.typeId !== "minecraft:player") return false;
+            const lv = ent.level ?? 0;
+            if (lMax !== null && lv > lMax) return false;
+            if (lMin !== null && lv < lMin) return false;
+        }
+
+        for (const sc of scoreConds) {
+            const val = getScore(ent, sc.name);
+            let ok = true;
+            if (sc.raw.includes("..")) {
+                const [sMin, sMax] = sc.raw.split("..");
+                if (sMin !== "" && val < parseInt(sMin, 10)) ok = false;
+                if (sMax !== "" && val > parseInt(sMax, 10)) ok = false;
+            } else {
+                ok = (val === parseInt(sc.raw, 10));
+            }
+            if (sc.neg ? ok : !ok) return false;
+        }
+        return true;
+    });
+
+    for (let i = filtered.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [filtered[i], filtered[j]] = [filtered[j], filtered[i]];
+    }
+    return filtered.slice(0, count);
+}
+
 function parseDrawColor(str) {
     const colorMap = {
         red: { red: 1, green: 0.2, blue: 0.2, alpha: 1 },
@@ -2792,6 +3012,78 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
         copyScoreRules.push({ trigger, fromRole, fromScore, toRole, toScore });
         saveCopyRules();
         sourceEntity?.sendMessage?.(`§a[保存完了] (${trigger}) ${fromRole}.${fromScore} -> ${toRole}.${toScore}`);
+        return;
+    }
+    if (id === "cohel:random_tag" || id === "cohel:rt") {
+        const raw = message.trim();
+        let splitIdx = -1, bracketDepth = 0;
+        for (let i = 0; i < raw.length; i++) {
+            if (raw[i] === "[") bracketDepth++;
+            else if (raw[i] === "]") bracketDepth--;
+            else if (/\s/.test(raw[i]) && bracketDepth === 0) {
+                splitIdx = i;
+                break;
+            }
+        }
+        const selector = splitIdx === -1 ? raw : raw.slice(0, splitIdx).trim();
+        const rest = splitIdx === -1 ? "" : raw.slice(splitIdx + 1).trim();
+        const restParts = rest.split(/\s+/).filter(Boolean);
+        let overrideCnt = null;
+        let tagName = "cohel:picked";
+        let clearOld = Boolean(getSetting("random_tag_clear", true));
+
+        for (const p of restParts) {
+            const low = p.toLowerCase();
+            if (low === "true") clearOld = true;
+            else if (low === "false" || low === "keep") clearOld = false;
+            else if (/^\d+$/.test(p) && overrideCnt === null) overrideCnt = Math.max(1, parseInt(p, 10));
+            else tagName = p;
+        }
+        if (!selector) return;
+
+        if (clearOld) {
+            const dim = sourceEntity?.dimension || world.getDimension("overworld");
+            try {
+                for (const oldEnt of dim.getEntities({ tags: [tagName] })) {
+                    oldEnt.removeTag(tagName);
+                }
+            } catch { }
+        }
+
+        const picked = selectRandomEntities(selector, sourceEntity, overrideCnt);
+        for (const ent of picked) {
+            try { ent.addTag(tagName); } catch { }
+        }
+        return;
+    }
+
+    if (id === "cohel:random_exec" || id === "cohel:re") {
+        const raw = message.trim();
+        let splitIdx = -1, bracketDepth = 0;
+        for (let i = 0; i < raw.length; i++) {
+            if (raw[i] === "[") bracketDepth++;
+            else if (raw[i] === "]") bracketDepth--;
+            else if (/\s/.test(raw[i]) && bracketDepth === 0) {
+                splitIdx = i;
+                break;
+            }
+        }
+        if (splitIdx === -1) return;
+        const selector = raw.slice(0, splitIdx).trim();
+        let rest = raw.slice(splitIdx + 1).trim();
+        let overrideCnt = null;
+        const cntMatch = rest.match(/^(\d+)\s+([\s\S]+)$/);
+        if (cntMatch) {
+            overrideCnt = Math.max(1, parseInt(cntMatch[1], 10));
+            rest = cntMatch[2];
+        }
+        const runCmd = rest.trim().replace(/^\//, "");
+        if (!selector || !runCmd) return;
+
+        const picked = selectRandomEntities(selector, sourceEntity, overrideCnt);
+        for (const ent of picked) {
+            try { ent.runCommand(runCmd); } catch (e) { notifyCohelError(sourceEntity, "RandomExec", e); }
+        }
         return;
     }
 
@@ -3984,6 +4276,10 @@ system.runInterval(() => {
             glide: Boolean(player.isGliding),
             ride: Boolean(player.getComponent("minecraft:riding")),
             climb: Boolean(player.isClimbing),
+            air: !player.isOnGround,
+            falling: !player.isOnGround && vel.y < -0.1,
+            fire: Boolean(player.getComponent("minecraft:onfire")),
+            low_hp: healthComp ? (healthComp.currentValue > 0 && healthComp.currentValue <= healthComp.effectiveMax * 0.3) : false,
             move_f: forward > 0.05,
             move_b: -forward > 0.05,
             move_l: strafe > 0.05,
@@ -3998,6 +4294,7 @@ system.runInterval(() => {
 
         // 9. 単発トリガータグ ＆ クリック原因タグ
         syncTag(player, "cohel:rclick_trig", !!flags.rclick);
+        syncTag(player, "cohel:sneak_rclick_trig", !!flags.rclick && player.isSneaking);
         syncTag(player, "cohel:lclick_trig", !!flags.lclick);
         syncTag(player, "cohel:break_trig", !!flags.break);
         syncTag(player, "cohel:place_trig", !!flags.place);
@@ -4247,6 +4544,13 @@ const HELP_ENTRIES = [
       desc: "チーム分け（cohel:team_[名]）と味方攻撃無効化、落下ダメージ無効化を行います。\n\n§e【書式】§r\n・cohel:team [join チーム名 | leave | clear | list | ff true|false]\n・cohel:no_fall [true|false] (またはタグ cohel:no_fall)",
       sample: "/scriptevent cohel:team join red"
     },
+    {
+      key: "random",
+      title: "cohel:random_tag / random_exec（全エンティティ版 @r）",
+      desc: "全セレクター引数対応で、条件に合うエンティティから指定人数をランダム抽選してタグ付与・コマンド実行します（コマブロ単体対応）。\n\n§e【書式】§r\n・cohel:random_tag [セレクター] [人数] [タグ名] [keep] (省略時は1人・cohel:picked)\n・cohel:random_exec [セレクター] [人数] [コマンド]",
+      sample: "/scriptevent cohel:random_tag @e[type=zombie,r=20] 3 boss_target"
+    },
+
 ];
 
 function openHelpMainForm(player) {
