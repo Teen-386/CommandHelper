@@ -137,6 +137,16 @@
         <div class="m-desc">player.json（最大HP 1〜1000等）のカスタム変更と .mcpack ダウンロード</div>
       </div>
     </div>
+  <footer style="margin-top:24px;padding:14px;background:#131720;border:1px solid #2a3344;border-radius:8px;font-size:0.78rem;color:#94a3b8;line-height:1.6;">
+    <div style="font-weight:bold;color:#e2e8f0;margin-bottom:4px;">📜 利用規約・注意事項（Terms & Disclaimer）</div>
+    <ul style="margin:0;padding-left:18px;">
+      <li><strong>自作発言・無断転載の禁止</strong>：本Webツールおよび生成されるアドオン（<code>cohel_helper.mcpack</code>）のソースコードを、改変の有無を問わず「自分が作ったもの」として公開・配布する行為（自作発言）や無断転載は禁止です。</li>
+      <li><strong>ワールド・配布マップ・動画での利用</strong>：ご自身のワールドや配布マップ、動画配信などへの組み込み・利用は自由です（クレジット表記は任意ですが歓迎します）。</li>
+      <li><strong>非公式ファンメイドツール</strong>：本ツールは個人制作の非公式ツールであり、Mojang Studios および Microsoft とは一切関係ありません。</li>
+      <li><strong>開発・免責事項</strong>：本ツールの設計・コード作成には Google の生成AIを活用しています。利用に伴うワールドデータの不具合等については責任を負いかねますので、大切なワールドでは事前にバックアップをお取りください。</li>
+    </ul>
+  </footer>
+  
   </div>
 
   <div id="view-scriptevents" class="view hidden">
@@ -217,17 +227,18 @@
     </div>
   </div>
 
-  <div id="view-install" class="view hidden">
-    <div class="card">
-      <h2>⚙ アドオン同梱設定（player.json カスタマイズ / 初期値 1〜1000）</h2>
+    <div id="view-install" class="view hidden">
+      <div class="card">
+        <h2>⚙ アドオン同梱設定（player.json カスタマイズ ＆ 複数合成）</h2>
       <p style="font-size:0.85rem; color:var(--muted); margin-top:0;">
-        カンマ区切り、または <code>1..100</code>（1刻み）、<code>100..1000:50</code>（50刻み）の書式で自由に指定できます。他アドオンと競合させたくない場合は「同梱しない」を選べます。
+        公式ベースの有無を選択でき、さらに<strong>他アドオンの <code>player.json</code> を何個でも追加して1つに自動合成</strong>できます（<code>properties</code> / <code>components</code> / <code>component_groups</code> / <code>events</code> を統合）。
       </p>
       <div class="grid">
         <div>
-          <label>player.json 同梱モード</label>
+          <label>player.json 生成・ベース方式</label>
           <select id="cfg-use-pjson" onchange="updatePackInfo()">
-            <option value="true">同梱する（ハート枠・基礎攻撃/速度/耐性変更に対応）</option>
+            <option value="official">マイクラ公式ベース ＋ ステータス ＋ 外部合成（推奨）</option>
+            <option value="external_only">外部 player.json ベース ＋ ステータス合成（公式なし）</option>
             <option value="false">同梱しない（スクリプトのみ・他アドオン完全非競合）</option>
           </select>
         </div>
@@ -236,6 +247,15 @@
           <div id="pack-size-info" style="padding:7px 9px; background:#0f131a; border:1px solid var(--border); border-radius:5px; color:#34d399; font-weight:bold; font-size:0.9rem;">計算中...</div>
         </div>
       </div>
+
+      <div style="background:#131720; border:1px solid var(--border); border-radius:6px; padding:10px; margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <strong style="font-size:0.86rem; color:#93c5fd;">📎 合成する外部 player.json（複数選択・追加可能）</strong>
+          <label class="btn" style="margin:0; cursor:pointer; display:inline-block;">＋ player.json を追加<input type="file" accept=".json,application/json" multiple onchange="addExtraPlayerJsons(this)" style="display:none;"></label>
+        </div>
+        <div id="extra-pjson-list" style="font-size:0.82rem; color:var(--muted);">追加なし（0個）</div>
+      </div>
+
       <div class="grid">
         <div><label>最大HP候補 (max_hp)</label><input id="cfg-hp-list" value="1..300" oninput="updatePackInfo()"></div>
         <div><label>基礎攻撃力候補 (attack)</label><input id="cfg-atk-list" value="1..300" oninput="updatePackInfo()"></div>
@@ -399,42 +419,54 @@
       </div>
     </div>
     <div id="box-move" class="card box hidden">
-      <h2>高速移動・吹き飛ばし・爆発（cohel:explode）</h2>
+      <h2>高速移動・方向指定・座標リープ・ホバリング・爆発</h2>
       <div class="grid">
         <div><label>アクション種類</label>
           <select id="mv-type" onchange="build()">
             <option value="move_dash">最後の歩行方向へステップ (move_dash)</option>
-            <option value="dash">視線方向へダッシュ (dash)</option>
+            <option value="dash">視線方向へダッシュ (dash / 0指定可)</option>
+            <option value="dash_dir">視線基準の方向移動 (dash_dir / forward|back|left|right|up)</option>
+            <option value="dash_vec">相対ベクトル移動 (dash_vec / ^左,^上,^前 速度)</option>
+            <option value="leap">指定座標へ放物線リープ (leap / X Y Z 速度 高さ補正)</option>
+            <option value="hover">空中ホバリング静止 (hover / tick数 または stop)</option>
             <option value="knockback">視線方向へノックバック (knockback)</option>
             <option value="pull">周囲を引き寄せ (pull / 半径 強さ)</option>
             <option value="push">周囲を吹き飛ばし (push / 半径 強さ)</option>
             <option value="explode">爆発発生 (explode / 威力 ブロック破壊true|false)</option>
           </select>
         </div>
-        <div><label>引数1（強さ / 半径 / 威力）</label><input id="mv-p1" value="1.8" oninput="build()"></div>
-        <div><label>引数2（高さ / 強さ / 破壊true|false）</label><input id="mv-p2" value="0.35" oninput="build()"></div>
+        <div><label>引数1（強さ / 方向 / X Y Z / tick数 / 半径）</label><input id="mv-p1" value="1.8" oninput="build()"></div>
+        <div><label>引数2（高さ / 強さ / 速度 / 破壊true|false / 省略可）</label><input id="mv-p2" value="0.35" oninput="build()"></div>
       </div>
     </div>
     <div id="box-cdtag" class="card box hidden">
-      <h2>表示名変更・CT・タグ一括削除・操作ロック・動作設定・ヘルプ</h2>
+      <h2>魔法ダメージ・チーム・落下無効・表示名・CT・設定・ヘルプ</h2>
       <div class="grid">
         <div><label>コマンド種類</label>
           <select id="ct-type" onchange="build()">
+            <option value="damage ray">魔法ダメージ・視線 (damage ray / 距離 威力 半径 self:false team:false)</option>
+            <option value="damage area">魔法ダメージ・球形範囲 (damage area / X Y Z 半径 威力 self:false team:false)</option>
+            <option value="damage box">魔法ダメージ・直方体fill範囲 (damage box / X1 Y1 Z1 X2 Y2 Z2 威力)</option>
+            <option value="damage target">魔法ダメージ・自分直接 (damage target / 威力)</option>
+            <option value="team join">チーム参加 (team join / チーム名)</option>
+            <option value="team leave">チーム離脱 (team leave)</option>
+            <option value="team clear">全チーム解散 (team clear)</option>
+            <option value="team ff">味方ダメージ切替 (team ff / true|false)</option>
+            <option value="no_fall">落下ダメージ無効 (no_fall / true|false)</option>
             <option value="name">表示名変更 (name / 例: §b[{tag:job_|冒険者}] {name} / reset)</option>
             <option value="cd set">CT開始 (cd set / スキル名 tick数)</option>
             <option value="cd clear">CT解除 (cd clear / スキル名)</option>
             <option value="tag_clear">接頭辞タグ全削除 (tag_clear / 例: job_)</option>
             <option value="lock">操作ロック (lock / move|camera|jump|sneak|all true|false)</option>
             <option value="setting">アドオン動作設定UI (setting / 空欄でUI表示)</option>
-            <option value="login">ログイン管理 (login / reset / reset all / check)</option>            
+            <option value="login">ログイン管理 (login / reset / check)</option>
             <option value="help">ゲーム内説明書 (help / 空欄 または chat)</option>
           </select>
         </div>
-        <div><label>引数1（表示名 / スキル名 / 接頭辞 / 対象）</label><input id="ct-p1" value="§b[{tag:job_|冒険者}] §f{name}" oninput="build()"></div>
-        <div><label>引数2（tick数 / true・false / 任意）</label><input id="ct-p2" placeholder="省略可" oninput="build()"></div>
+        <div><label>引数1（距離・座標 / チーム名 / スキル名 / true・false）</label><input id="ct-p1" value="25 8 1.5 self:false team:false" oninput="build()"></div>
+        <div><label>引数2（tick数 / 任意）</label><input id="ct-p2" placeholder="省略可" oninput="build()"></div>
       </div>
     </div>
-
     <div id="box-bot" class="card box hidden">
       <h2>擬似プレイヤー（Bot）操作</h2>
       <div class="grid">
@@ -448,6 +480,7 @@
             <option value="sneak">sneak（スニーク切替 / 引数2に true/false）</option>
             <option value="use">use（手持ちアイテム使用）</option>
             <option value="remove">remove（退出させる / all で全員）</option>
+            <option value="respawn">respawn（復活・初期位置または X Y Z へリスポーン）</option>
           </select>
         </div>
         <div><label>Bot名（または all）</label><input id="bt-name" value="Bot1" oninput="build()"></div>
@@ -796,6 +829,65 @@
         "scriptevent cohel:particle minecraft:colored_flame_particle 1.5 color:#00ffff count:5"
       ]
     },
+    {
+      id: "cohel:leap / dash_dir / dash_vec / hover",
+      short: "指定座標への放物線リープ・方向指定ダッシュ・空中ホバリング静止",
+      detail: `空島バトル向けの立体機動コマンドです。<code>dash</code> / <code>move_dash</code> / <code>knockback</code> は <code>0</code> を指定するとそのまま <code>0</code> として処理されます（真上ジャンプ <code>0 1.2</code> 等に対応）。`,
+      args: [
+        ["cohel:leap &lt;X Y Z&gt; &lt;速度&gt; [高さ補正]", "指定座標（<code>{score:ray_x}</code>等可）に向かって放物線を描いて飛びつく"],
+        ["cohel:dash_dir &lt;forward|back|left|right|up|down&gt; &lt;強さ&gt; [高さ]", "視線基準の前後左右上下へダッシュ"],
+        ["cohel:dash_vec &lt;^左,^上,^前 または ~x,~y,~z&gt; &lt;強さ&gt;", "指定した相対ベクトルの向きへ飛ぶ"],
+        ["cohel:hover &lt;tick数|stop&gt;", "指定tickの間（<code>0</code>で無制限、<code>stop</code>で解除）空中で落下せず静止"]
+      ],
+      examples: [
+        "execute as @a[tag=cohel:rclick_trig] run scriptevent cohel:leap {score:ray_x} {score:ray_y+1} {score:ray_z} 2.2 0.4",
+        "execute as @a[tag=cohel:sneak_trig] run scriptevent cohel:dash_dir left 1.8 0.3",
+        "execute as @a[tag=cohel:rclick_trig] run scriptevent cohel:hover 60"
+      ]
+    },
+    {
+      id: "cohel:damage",
+      short: "視線レーザー・球形範囲・直方体fill範囲・対象の魔法ダイレクトダメージ",
+      detail: `地形を壊さずに魔法ダメージを与えます。既存の <code>cohel:attack</code>（攻撃力上昇）や <code>cohel:resist</code>（耐性）、チームフレンドリーファイア設定と自動連動します。`,
+      args: [
+        ["ray &lt;距離&gt; &lt;ダメージ&gt; [着弾半径] [self:false] [team:false] [type:magic]", "視線の先の敵（着弾半径指定で範囲）に直接ダメージ"],
+        ["area &lt;X Y Z&gt; &lt;半径&gt; &lt;ダメージ&gt; [self:false] [team:false] [type:magic]", "指定座標の周囲（球形）に直接ダメージ"],
+        ["box &lt;X1 Y1 Z1&gt; &lt;X2 Y2 Z2&gt; &lt;ダメージ&gt; [self:false] [team:false] [type:magic]", "<code>/fill</code> と同じ2点座標の直方体ボックス内の敵に直接ダメージ"],
+        ["target &lt;ダメージ&gt; [type:magic]", "実行者（<code>@s</code>）自身に直接ダメージ"]
+      ],
+      examples: [
+        "execute as @a[tag=cohel:rclick_trig] run scriptevent cohel:damage ray 25 8 1.5 self:false team:false",
+        "execute as @a[tag=cohel:rclick_trig] run scriptevent cohel:damage area {score:ray_x} {score:ray_y} {score:ray_z} 5 12 self:false team:false",
+        "execute as @p run scriptevent cohel:damage box ~-5 ~ ~-5 ~5 ~4 ~5 10 self:false team:false"
+      ]
+    },
+    {
+      id: "cohel:team",
+      short: "チーム分け・味方同士のダメージ無効化（フレンドリーファイア制御）",
+      detail: `プレイヤーをチームに所属させ、タグ <code>cohel:team_&lt;チーム名&gt;</code> を自動付与します。<code>ff false</code> にすると同じチーム同士の通常攻撃・弓・魔法ダメージを無効化できます。`,
+      args: [
+        ["join &lt;チーム名&gt; / leave / clear", "チームに参加 / 離脱 / 全チーム解散"],
+        ["ff &lt;true|false&gt;", "同チーム間のダメージ許可（<code>false</code> で味方への攻撃・魔法無効）"],
+        ["list", "現在のチーム所属一覧をチャットに表示"]
+      ],
+      examples: [
+        "execute as @p run scriptevent cohel:team join red",
+        "scriptevent cohel:team ff false",
+        "execute as @p run scriptevent cohel:team leave"
+      ]
+    },
+    {
+      id: "cohel:no_fall",
+      short: "落下ダメージの無効化（個人設定・全体設定・タグ連動）",
+      detail: `高所や空島からの落下ダメージを完全に無効化します。タグ <code>cohel:no_fall</code> を付けている間も自動で落下ダメージが無効になります。`,
+      args: [
+        ["&lt;true|false&gt;", "実行者の落下ダメージ無効化をオン/オフ（<code>cohel:setting</code> でワールド全体設定も可能）"]
+      ],
+      examples: [
+        "execute as @a run scriptevent cohel:no_fall true",
+        "tag @p add cohel:no_fall"
+      ]
+    },
 
     ];
   // ==========================================
@@ -1066,7 +1158,9 @@
       const sv = document.getElementById("st-val").value.trim();
       c = `scriptevent cohel:${st}${sv && st !== "hp max" ? " " + sv : ""}`;
     } else if (m === "move") {
-      c = `scriptevent cohel:${document.getElementById("mv-type").value} ${document.getElementById("mv-p1").value} ${document.getElementById("mv-p2").value}`;
+      const p1 = document.getElementById("mv-p1").value.trim();
+      const p2 = document.getElementById("mv-p2").value.trim();
+      c = `scriptevent cohel:${document.getElementById("mv-type").value}${p1 !== "" ? " " + p1 : ""}${p2 !== "" ? " " + p2 : ""}`;
     } else if (m === "cdtag") {
       const ct = document.getElementById("ct-type").value;
       const p1 = document.getElementById("ct-p1").value.trim();
@@ -1176,8 +1270,54 @@
     return Array.from(set).sort((a, b) => a - b);
   }
 
+  let extraPlayerJsons = [];
+
+  async function addExtraPlayerJsons(input) {
+    const files = Array.from(input.files || []);
+    for (const f of files) {
+      try {
+        const text = await f.text();
+        const cleaned = text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+        const parsed = JSON.parse(cleaned);
+        if (!parsed || !parsed["minecraft:entity"]) {
+          alert(`「${f.name}」は有効な player.json（minecraft:entity）ではありません。`);
+          continue;
+        }
+        extraPlayerJsons.push({ name: f.name, data: parsed });
+      } catch (e) {
+        alert(`「${f.name}」のJSON読み込みに失敗しました: ${e.message}`);
+      }
+    }
+    input.value = "";
+    renderExtraPlayerJsons();
+    updatePackInfo();
+  }
+
+  function removeExtraPlayerJson(idx) {
+    extraPlayerJsons.splice(idx, 1);
+    renderExtraPlayerJsons();
+    updatePackInfo();
+  }
+
+  function renderExtraPlayerJsons() {
+    const box = document.getElementById("extra-pjson-list");
+    if (!box) return;
+    if (extraPlayerJsons.length === 0) {
+      box.innerHTML = "追加なし（0個）";
+      return;
+    }
+    box.innerHTML = extraPlayerJsons.map((item, i) => `
+      <div class="row" style="margin-bottom:5px; padding:6px 8px;">
+        <span style="flex:1; color:#34d399; font-weight:bold;">#${i + 1} ${item.name}</span>
+        <button type="button" class="btn-del" style="width:auto !important; padding:4px 8px;" onclick="removeExtraPlayerJson(${i})">削除</button>
+      </div>
+    `).join("");
+  }
+
   function getPlayerCaps() {
-    const usePjson = document.getElementById("cfg-use-pjson")?.value !== "false";
+    const modeVal = document.getElementById("cfg-use-pjson")?.value || "official";
+    const usePjson = modeVal !== "false";
+    const useOfficialBase = modeVal === "official";
     const hpList = parseNumList(document.getElementById("cfg-hp-list")?.value || "1..300", 1, 100000, false);
     const atkList = parseNumList(document.getElementById("cfg-atk-list")?.value || "1..300", 1, 100000, false);
     const spdList = parseNumList(document.getElementById("cfg-spd-list")?.value || "0.00..3.00", 0, 10000, true);
@@ -1190,13 +1330,60 @@
     atkList.sort((a, b) => a - b);
     spdList.sort((a, b) => a - b);
     resList.sort((a, b) => a - b);
-    return { usePjson, hpList, atkList, spdList, resList };
+    return { usePjson, useOfficialBase, hpList, atkList, spdList, resList };
   }
 
   function buildPlayerJson(caps) {
-    const { hpList, atkList, spdList, resList } = caps;
+    const { useOfficialBase, hpList, atkList, spdList, resList } = caps;
+    let formatVer = "1.21.0";
+    const desc = { "identifier": "minecraft:player", "is_spawnable": false, "is_summonable": false, "is_experimental": false };
     const groups = {};
     const events = {};
+    let components = useOfficialBase ? {
+      "minecraft:type_family": { "family": ["player"] },
+      "minecraft:is_hidden_when_invisible": {},
+      "minecraft:loot": { "table": "loot_tables/empty.json" },
+      "minecraft:collision_box": { "width": 0.6, "height": 1.8 },
+      "minecraft:can_climb": {},
+      "minecraft:movement": { "value": 0.1 },
+      "minecraft:hurt_on_condition": { "damage_conditions": [{ "filters": { "test": "in_lava", "subject": "self", "operator": "==", "value": true }, "cause": "lava", "damage_per_tick": 4 }] },
+      "minecraft:attack": { "damage": 1 },
+      "minecraft:exhaustion_values": { "heal": 6, "jump": 0.05, "sprint_jump": 0.2, "mine": 0.005, "attack": 0.1, "damage": 0.1, "walk": 0.0, "sprint": 0.01, "swim": 0.01 },
+      "minecraft:player.saturation": { "value": 5, "max": 20 },
+      "minecraft:player.exhaustion": { "value": 0, "max": 20 },
+      "minecraft:player.level": { "value": 0, "max": 24791 },
+      "minecraft:player.experience": { "value": 0, "max": 1 },
+      "minecraft:breathable": { "total_supply": 15, "suffocate_time": -1, "inhale_time": 3.75, "generates_bubbles": false },
+      "minecraft:nameable": { "always_show": true, "allow_name_tag_renaming": false },
+      "minecraft:physics": { "push_towards_closest_space": true },
+      "minecraft:pushable": { "is_pushable": false, "is_pushable_by_piston": true },
+      "minecraft:insomnia": { "days_until_insomnia": 3 },
+      "minecraft:rideable": { "seat_count": 2, "family_types": ["parrot_tame"], "pull_in_entities": true, "seats": [{ "position": [0.4, -0.2, -0.1], "min_rider_count": 0, "max_rider_count": 0 }, { "position": [-0.4, -0.2, -0.1], "min_rider_count": 1, "max_rider_count": 2 }] },
+      "minecraft:conditional_bandwidth_optimization": {},
+      "minecraft:block_climber": {},
+      "minecraft:environment_sensor": { "triggers": { "filters": { "all_of": [{ "test": "has_mob_effect", "subject": "self", "value": "bad_omen" }, { "test": "is_in_village", "subject": "self", "value": true }] }, "event": "minecraft:trigger_raid" } }
+    } : {};
+
+    for (const item of extraPlayerJsons) {
+      const root = item.data;
+      if (root.format_version) formatVer = root.format_version;
+      const ent = root["minecraft:entity"] || {};
+      if (ent.description) {
+        if (ent.description.spawn_category) desc.spawn_category = ent.description.spawn_category;
+        if (ent.description.properties) {
+          desc.properties = Object.assign(desc.properties || {}, JSON.parse(JSON.stringify(ent.description.properties)));
+        }
+      }
+      if (ent.components) {
+        Object.assign(components, JSON.parse(JSON.stringify(ent.components)));
+      }
+      if (ent.component_groups) {
+        Object.assign(groups, JSON.parse(JSON.stringify(ent.component_groups)));
+      }
+      if (ent.events) {
+        Object.assign(events, JSON.parse(JSON.stringify(ent.events)));
+      }
+    }
 
     const allHp = hpList.map(x => `h${x}`);
     const allAtk = atkList.map(x => `a${x}`);
@@ -1235,38 +1422,16 @@
     }
 
     return JSON.stringify({
-      "format_version": "1.21.0",
+      "format_version": formatVer,
       "minecraft:entity": {
-        "description": { "identifier": "minecraft:player", "is_spawnable": false, "is_summonable": false, "is_experimental": false },
+        "description": desc,
         "component_groups": groups,
-        "components": {
-          "minecraft:type_family": { "family": ["player"] },
-          "minecraft:is_hidden_when_invisible": {},
-          "minecraft:loot": { "table": "loot_tables/empty.json" },
-          "minecraft:collision_box": { "width": 0.6, "height": 1.8 },
-          "minecraft:can_climb": {},
-          "minecraft:movement": { "value": 0.1 },
-          "minecraft:hurt_on_condition": { "damage_conditions": [{ "filters": { "test": "in_lava", "subject": "self", "operator": "==", "value": true }, "cause": "lava", "damage_per_tick": 4 }] },
-          "minecraft:attack": { "damage": 1 },
-          "minecraft:exhaustion_values": { "heal": 6, "jump": 0.05, "sprint_jump": 0.2, "mine": 0.005, "attack": 0.1, "damage": 0.1, "walk": 0.0, "sprint": 0.01, "swim": 0.01 },
-          "minecraft:player.saturation": { "value": 5, "max": 20 },
-          "minecraft:player.exhaustion": { "value": 0, "max": 20 },
-          "minecraft:player.level": { "value": 0, "max": 24791 },
-          "minecraft:player.experience": { "value": 0, "max": 1 },
-          "minecraft:breathable": { "total_supply": 15, "suffocate_time": -1, "inhale_time": 3.75, "generates_bubbles": false },
-          "minecraft:nameable": { "always_show": true, "allow_name_tag_renaming": false },
-          "minecraft:physics": { "push_towards_closest_space": true },
-          "minecraft:pushable": { "is_pushable": false, "is_pushable_by_piston": true },
-          "minecraft:insomnia": { "days_until_insomnia": 3 },
-          "minecraft:rideable": { "seat_count": 2, "family_types": ["parrot_tame"], "pull_in_entities": true, "seats": [{ "position": [0.4, -0.2, -0.1], "min_rider_count": 0, "max_rider_count": 0 }, { "position": [-0.4, -0.2, -0.1], "min_rider_count": 1, "max_rider_count": 2 }] },
-          "minecraft:conditional_bandwidth_optimization": {},
-          "minecraft:block_climber": {},
-          "minecraft:environment_sensor": { "triggers": { "filters": { "all_of": [{ "test": "has_mob_effect", "subject": "self", "value": "bad_omen" }, { "test": "is_in_village", "subject": "self", "value": true }] }, "event": "minecraft:trigger_raid" } }
-        },
+        "components": components,
         "events": events
       }
-    });
+    }, null, 2);
   }
+
   function updatePackInfo() {
     const el = document.getElementById("pack-size-info");
     if (!el) return;
@@ -1277,7 +1442,7 @@
     }
     const pJson = buildPlayerJson(caps);
     const kb = Math.round((pJson.length / 1024) * 10) / 10;
-    el.textContent = `player.json 約 ${kb} KB（HP:${caps.hpList.length}種 / ATK:${caps.atkList.length}種）`;
+    el.textContent = `player.json 約 ${kb} KB（合成:${extraPlayerJsons.length}個 / HP:${caps.hpList.length}種）`;
   }
 
   function downloadMcpack() {
@@ -1451,6 +1616,10 @@ const playerAttackPctMap = new Map();
 const activeBots = new Map();
 const lastClickInfo = new Map();
 const savedShapes = new Map();
+const hoverStateMap = new Map();
+const playerNoFallMap = new Map();
+const playerTeamMap = new Map();
+
 
 let copyScoreRules = [];
 
@@ -1687,7 +1856,7 @@ function spawnSimulatedBot(player, botName, useLegacyTest = false) {
         try {
             const sim = gametest.spawnSimulatedPlayer({ x: loc.x, y: loc.y, z: loc.z, dimension: dim }, botName);
             sim.addTag("cohel:bot");
-            activeBots.set(botName, { simPlayer: sim, mode: "idle", targetId: null });
+            activeBots.set(botName, { simPlayer: sim, mode: "idle", targetId: null, spawnLoc: { x: loc.x, y: loc.y, z: loc.z }, spawnDim: dim });
             player.sendMessage(`§a[Bot] §f${botName} §a(ビーコンなし・直接召喚) を召喚しました`);
         } catch (e) {
             notifyCohelError(player, "BotSpawn", e);
@@ -1708,7 +1877,7 @@ function spawnSimulatedBot(player, botName, useLegacyTest = false) {
         const sim = test.spawnSimulatedPlayer({ x: 0, y: 0, z: 0 }, botName);
         sim.teleport(loc, { dimension: dim });
         sim.addTag("cohel:bot");
-        activeBots.set(botName, { simPlayer: sim, mode: "idle", targetId: null });
+        activeBots.set(botName, { simPlayer: sim, mode: "idle", targetId: null, spawnLoc: { x: loc.x, y: loc.y, z: loc.z }, spawnDim: dim });
         player.sendMessage(`§a[Bot:test] §f${botName} §a(GameTest領域方式) を召喚しました`);
     }).structureName("mystructure:empty").maxTicks(99999999);
 
@@ -1748,6 +1917,7 @@ function openSettingForm(player) {
     const curBotClean = Boolean(getSetting("bot_clean", false));
     const curLoginResetScore = Boolean(getSetting("login_reset_score", false));
     const curDebugError = Boolean(getSetting("debug_error", false));
+    const curNoFallAll = Boolean(getSetting("no_fall_all", false));
 
     const form = new ModalFormData()
         .title("cohel: アドオン動作設定")
@@ -1757,7 +1927,8 @@ function openSettingForm(player) {
         .dropdown("攻撃力（attack）の動作方式", labels, { defaultValueIndex: curAtkIdx })
         .toggle("Bot召喚時のビーコン＆コマブロを自動消去", { defaultValue: curBotClean })
         .toggle("login reset 時にスコア(streak/total)も0に戻す", { defaultValue: curLoginResetScore })
-        .toggle("コマンド実行エラーをチャットに表示（デバッグ用）", { defaultValue: curDebugError });
+        .toggle("コマンド実行エラーをチャットに表示（デバッグ用）", { defaultValue: curDebugError })
+        .toggle("落下ダメージを全員無効化（空島バトル向け）", { defaultValue: curNoFallAll });
 
     showFormSafely(form, player).then((res) => {
         if (res.canceled || !res.formValues) return;
@@ -1768,6 +1939,7 @@ function openSettingForm(player) {
         setSetting("bot_clean", Boolean(res.formValues[4]));
         setSetting("login_reset_score", Boolean(res.formValues[5]));
         setSetting("debug_error", Boolean(res.formValues[6]));
+        setSetting("no_fall_all", Boolean(res.formValues[7]));
         player.sendMessage("§a[cohel:setting] 設定を保存しました！");
     });
 
@@ -2609,38 +2781,294 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
 
     if (id === "cohel:dash") {
         if (!sourceEntity) return;
-        const [fStr, yStr] = message.trim().split(/\s+/);
+        hoverStateMap.delete(sourceEntity.id);
+        const parts = message.trim().split(/\s+/).filter(Boolean);
         const view = sourceEntity.getViewDirection();
         const len = Math.hypot(view.x, view.z) || 1;
-        const hForce = parseFloat(fStr) || 1.5;
-        const vForce = parseFloat(yStr) || 0.2;
+        const hForce = (parts[0] !== undefined && !Number.isNaN(parseFloat(parts[0]))) ? parseFloat(parts[0]) : 1.5;
+        const vForce = (parts[1] !== undefined && !Number.isNaN(parseFloat(parts[1]))) ? parseFloat(parts[1]) : 0.2;
         try { sourceEntity.applyKnockback({ x: (view.x / len) * hForce, z: (view.z / len) * hForce }, vForce); } catch { }
         return;
     }
 
     if (id === "cohel:move_dash") {
         if (!sourceEntity) return;
-        const [fStr, yStr] = message.trim().split(/\s+/);
+        hoverStateMap.delete(sourceEntity.id);
+        const parts = message.trim().split(/\s+/).filter(Boolean);
         let dir = lastMoveDir.get(sourceEntity.id);
         if (!dir) {
             const view = sourceEntity.getViewDirection();
             const len = Math.hypot(view.x, view.z) || 1;
             dir = { x: view.x / len, z: view.z / len };
         }
-        const hForce = parseFloat(fStr) || 1.5;
-        const vForce = parseFloat(yStr) || 0.2;
+        const hForce = (parts[0] !== undefined && !Number.isNaN(parseFloat(parts[0]))) ? parseFloat(parts[0]) : 1.5;
+        const vForce = (parts[1] !== undefined && !Number.isNaN(parseFloat(parts[1]))) ? parseFloat(parts[1]) : 0.2;
         try { sourceEntity.applyKnockback({ x: dir.x * hForce, z: dir.z * hForce }, vForce); } catch { }
         return;
     }
 
     if (id === "cohel:knockback") {
         if (!sourceEntity) return;
-        const [fStr, yStr] = message.trim().split(/\s+/);
+        hoverStateMap.delete(sourceEntity.id);
+        const parts = message.trim().split(/\s+/).filter(Boolean);
         const view = sourceEntity.getViewDirection();
         const len = Math.hypot(view.x, view.z) || 1;
-        const hForce = parseFloat(fStr) || 1.5;
-        const vForce = parseFloat(yStr) || 0.4;
+        const hForce = (parts[0] !== undefined && !Number.isNaN(parseFloat(parts[0]))) ? parseFloat(parts[0]) : 1.5;
+        const vForce = (parts[1] !== undefined && !Number.isNaN(parseFloat(parts[1]))) ? parseFloat(parts[1]) : 0.4;
         try { sourceEntity.applyKnockback({ x: (view.x / len) * hForce, z: (view.z / len) * hForce }, vForce); } catch { }
+        return;
+    }
+    if (id === "cohel:dash_dir") {
+        if (!sourceEntity) return;
+        hoverStateMap.delete(sourceEntity.id);
+        const parts = message.trim().split(/\s+/).filter(Boolean);
+        const dirName = (parts[0] || "forward").toLowerCase();
+        const force = (parts[1] !== undefined && !Number.isNaN(parseFloat(parts[1]))) ? parseFloat(parts[1]) : 1.5;
+        const customY = (parts[2] !== undefined && !Number.isNaN(parseFloat(parts[2]))) ? parseFloat(parts[2]) : null;
+        const view = sourceEntity.getViewDirection();
+        const len = Math.hypot(view.x, view.z) || 1;
+        const fx = view.x / len, fz = view.z / len;
+        const lx = fz, lz = -fx;
+        let hx = 0, hz = 0, vy = (customY !== null) ? customY : 0.2;
+        if (dirName === "forward" || dirName === "f") { hx = fx * force; hz = fz * force; }
+        else if (dirName === "back" || dirName === "b") { hx = -fx * force; hz = -fz * force; }
+        else if (dirName === "left" || dirName === "l") { hx = lx * force; hz = lz * force; }
+        else if (dirName === "right" || dirName === "r") { hx = -lx * force; hz = -lz * force; }
+        else if (dirName === "up" || dirName === "u") { hx = 0; hz = 0; vy = (customY !== null) ? customY : force; }
+        else if (dirName === "down" || dirName === "d") { hx = 0; hz = 0; vy = (customY !== null) ? customY : -force; }
+        try { sourceEntity.applyKnockback({ x: hx, z: hz }, vy); } catch { }
+        return;
+    }
+
+    if (id === "cohel:dash_vec") {
+        if (!sourceEntity) return;
+        hoverStateMap.delete(sourceEntity.id);
+        const parts = message.trim().split(/\s+/).filter(Boolean);
+        if (parts.length < 1) return;
+        const vecTokens = parts[0].split(",");
+        if (vecTokens.length < 3) return;
+        const speed = (parts[1] !== undefined && !Number.isNaN(parseFloat(parts[1]))) ? parseFloat(parts[1]) : 1.5;
+        let vx = 0, vy = 0, vz = 0;
+        if (vecTokens.some(t => t.trim().startsWith("^"))) {
+            const parseC = (s) => { const t = s.trim(); return !t.startsWith("^") ? (parseFloat(t) || 0) : (t.length === 1 ? 0 : (parseFloat(t.slice(1)) || 0)); };
+            const lOff = parseC(vecTokens[0]), uOff = parseC(vecTokens[1]), fOff = parseC(vecTokens[2]);
+            const view = sourceEntity.getViewDirection();
+            const fLen = Math.hypot(view.x, view.y, view.z) || 1;
+            const fx = view.x / fLen, fy = view.y / fLen, fz = view.z / fLen;
+            let lx = fz, ly = 0, lz = -fx;
+            const lLen = Math.hypot(lx, lz);
+            if (lLen > 0.0001) { lx /= lLen; lz /= lLen; } else { lx = 1; lz = 0; }
+            const ux = fy * lz - fz * ly, uy = fz * lx - fx * lz, uz = fx * ly - fy * lx;
+            vx = lx * lOff + ux * uOff + fx * fOff;
+            vy = ly * lOff + uy * uOff + fy * fOff;
+            vz = lz * lOff + uz * uOff + fz * fOff;
+        } else {
+            vx = parseRelCoord(vecTokens[0], 0) || 0;
+            vy = parseRelCoord(vecTokens[1], 0) || 0;
+            vz = parseRelCoord(vecTokens[2], 0) || 0;
+        }
+        const totalLen = Math.hypot(vx, vy, vz) || 1;
+        try { sourceEntity.applyKnockback({ x: (vx / totalLen) * speed, z: (vz / totalLen) * speed }, (vy / totalLen) * speed); } catch { }
+        return;
+    }
+
+    if (id === "cohel:leap") {
+        if (!sourceEntity) return;
+        hoverStateMap.delete(sourceEntity.id);
+        const parts = message.trim().split(/\s+/).filter(Boolean);
+        if (parts.length < 3) return;
+        const loc = sourceEntity.location;
+        const tx = parseRelCoord(parts[0], loc.x);
+        const ty = parseRelCoord(parts[1], loc.y);
+        const tz = parseRelCoord(parts[2], loc.z);
+        if ([tx, ty, tz].some(Number.isNaN)) return;
+        const speed = (parts[3] !== undefined && !Number.isNaN(parseFloat(parts[3]))) ? parseFloat(parts[3]) : 2.0;
+        const arcBonus = (parts[4] !== undefined && !Number.isNaN(parseFloat(parts[4]))) ? parseFloat(parts[4]) : 0.35;
+        const dx = tx - loc.x, dy = ty - loc.y, dz = tz - loc.z;
+        const hDist = Math.hypot(dx, dz) || 1;
+        const scale = Math.min(speed, Math.max(0.4, hDist * 0.22));
+        const vy = Math.max(-1.5, Math.min(2.5, (dy * 0.14) + arcBonus));
+        try { sourceEntity.applyKnockback({ x: (dx / hDist) * scale, z: (dz / hDist) * scale }, vy); } catch { }
+        return;
+    }
+
+    if (id === "cohel:hover") {
+        if (!sourceEntity) return;
+        const arg = message.trim().toLowerCase();
+        if (arg === "stop" || arg === "off" || arg === "false") {
+            hoverStateMap.delete(sourceEntity.id);
+            try { sourceEntity.removeEffect("slow_falling"); } catch { }
+        } else {
+            const ticks = parseInt(arg, 10);
+            const remain = (!Number.isNaN(ticks) && ticks > 0) ? ticks : 999999;
+            hoverStateMap.set(sourceEntity.id, { remain, y: sourceEntity.location.y });
+        }
+        return;
+    }
+
+    if (id === "cohel:no_fall") {
+        if (!sourceEntity) return;
+        const flag = message.trim().toLowerCase() !== "false";
+        playerNoFallMap.set(sourceEntity.id, flag);
+        try { sourceEntity.setDynamicProperty("cohel:no_fall", flag); } catch { }
+        return;
+    }
+
+    if (id === "cohel:team") {
+        const parts = message.trim().split(/\s+/).filter(Boolean);
+        const sub = (parts[0] || "").toLowerCase();
+        if (sub === "ff") {
+            const allowFf = (parts[1] || "true").toLowerCase() === "true";
+            setSetting("team_ff", allowFf);
+            sourceEntity?.sendMessage?.(`§a[Team] 味方ダメージ（FF）を §e${allowFf ? "ON" : "OFF"} §aにしました。`);
+            return;
+        }
+        if (sub === "clear") {
+            playerTeamMap.clear();
+            for (const p of world.getAllPlayers()) {
+                for (const t of p.getTags()) { if (t.startsWith("cohel:team_")) p.removeTag(t); }
+                try { p.setDynamicProperty("cohel:team", ""); } catch { }
+            }
+            sourceEntity?.sendMessage?.("§e[Team] 全チームを解散しました。");
+            return;
+        }
+        if (sub === "list") {
+            const groups = {};
+            for (const p of world.getAllPlayers()) {
+                const tm = playerTeamMap.get(p.id) || "未所属";
+                if (!groups[tm]) groups[tm] = [];
+                groups[tm].push(p.name);
+            }
+            sourceEntity?.sendMessage?.("§b=== チーム一覧 ===");
+            for (const [k, members] of Object.entries(groups)) {
+                sourceEntity?.sendMessage?.(`§e・${k}: §f${members.join(", ")}`);
+            }
+            return;
+        }
+        if (!sourceEntity) return;
+        if (sub === "leave") {
+            playerTeamMap.delete(sourceEntity.id);
+            for (const t of sourceEntity.getTags()) { if (t.startsWith("cohel:team_")) sourceEntity.removeTag(t); }
+            try { sourceEntity.setDynamicProperty("cohel:team", ""); } catch { }
+            sourceEntity.sendMessage?.("§e[Team] チームから離脱しました。");
+            return;
+        }
+        if (sub === "join" && parts[1]) {
+            const tName = parts[1].trim();
+            playerTeamMap.set(sourceEntity.id, tName);
+            for (const t of sourceEntity.getTags()) { if (t.startsWith("cohel:team_")) sourceEntity.removeTag(t); }
+            sourceEntity.addTag(`cohel:team_${tName}`);
+            try { sourceEntity.setDynamicProperty("cohel:team", tName); } catch { }
+            sourceEntity.sendMessage?.(`§a[Team] チーム「§e${tName}§a」に参加しました！`);
+            return;
+        }
+        return;
+    }
+    if (id === "cohel:damage") {
+        if (!sourceEntity) return;
+        const parts = message.trim().split(/\s+/).filter(Boolean);
+        const sub = (parts[0] || "").toLowerCase();
+        let excludeSelf = true;
+        let excludeTeam = true;
+        let dmgCause = "magic";
+        const numArgs = [];
+
+        for (let i = 1; i < parts.length; i++) {
+            const tok = parts[i];
+            if (tok.startsWith("self:")) excludeSelf = tok.slice(5).toLowerCase() !== "true";
+            else if (tok.startsWith("team:")) excludeTeam = tok.slice(5).toLowerCase() !== "true";
+            else if (tok.startsWith("type:")) dmgCause = tok.slice(5) || "magic";
+            else numArgs.push(tok);
+        }
+
+        const myTeam = playerTeamMap.get(sourceEntity.id) || "";
+        const canHit = (ent) => {
+            if (!ent || !ent.isValid) return false;
+            if (excludeSelf && ent.id === sourceEntity.id) return false;
+            if (excludeTeam && myTeam && playerTeamMap.get(ent.id) === myTeam) return false;
+            return true;
+        };
+        const dealDmg = (ent, amount) => {
+            if (!canHit(ent) || amount <= 0) return;
+            try { ent.applyDamage(amount, { cause: dmgCause, damagingEntity: sourceEntity }); } catch { }
+        };
+
+        const dim = sourceEntity.dimension;
+        const baseLoc = sourceEntity.location;
+
+        if (sub === "target") {
+            const dmg = parseFloat(numArgs[0]) || 0;
+            if (dmg > 0) {
+                try { sourceEntity.applyDamage(dmg, { cause: dmgCause }); } catch { }
+            }
+            return;
+        }
+        if (sub === "ray") {
+            const dist = Math.max(1, parseFloat(numArgs[0]) || 20);
+            const dmg = parseFloat(numArgs[1]) || 0;
+            const splashR = parseFloat(numArgs[2]) || 0;
+            const entHits = sourceEntity.getEntitiesFromViewDirection({ maxDistance: dist });
+            const blockHit = sourceEntity.getBlockFromViewDirection({ maxDistance: dist });
+            let hitLoc = null;
+
+            for (const h of entHits) {
+                if (canHit(h.entity)) {
+                    hitLoc = h.entity.location;
+                    if (splashR === 0) dealDmg(h.entity, dmg);
+                    break;
+                }
+            }
+            if (!hitLoc && blockHit && blockHit.block) {
+                hitLoc = blockHit.block.location;
+            }
+            if (!hitLoc) {
+                const view = sourceEntity.getViewDirection();
+                const head = sourceEntity.getHeadLocation ? sourceEntity.getHeadLocation() : baseLoc;
+                hitLoc = { x: head.x + view.x * dist, y: head.y + view.y * dist, z: head.z + view.z * dist };
+            }
+            if (splashR !== 0 && hitLoc) {
+                const targets = dim.getEntities({ location: hitLoc, maxDistance: splashR, excludeFamilies: ["inanimate"] });
+
+                for (const t of targets) dealDmg(t, dmg);
+            }
+            return;
+        }
+        if (sub === "area") {
+            if (numArgs.length < 5) return;
+            const ax = parseRelCoord(numArgs[0], baseLoc.x);
+            const ay = parseRelCoord(numArgs[1], baseLoc.y);
+            const az = parseRelCoord(numArgs[2], baseLoc.z);
+            const rad = Math.max(0.2, parseFloat(numArgs[3]) || 3);
+            const dmg = parseFloat(numArgs[4]) || 0;
+            if ([ax, ay, az].some(Number.isNaN)) return;
+            const targets = dim.getEntities({ location: { x: ax, y: ay, z: az }, maxDistance: rad, excludeFamilies: ["inanimate"] });
+            for (const t of targets) dealDmg(t, dmg);
+            return;
+        }
+        if (sub === "box") {
+            if (numArgs.length < 7) return;
+            const x1 = parseRelCoord(numArgs[0], baseLoc.x);
+            const y1 = parseRelCoord(numArgs[1], baseLoc.y);
+            const z1 = parseRelCoord(numArgs[2], baseLoc.z);
+            const x2 = parseRelCoord(numArgs[3], baseLoc.x);
+            const y2 = parseRelCoord(numArgs[4], baseLoc.y);
+            const z2 = parseRelCoord(numArgs[5], baseLoc.z);
+            const dmg = parseFloat(numArgs[6]) || 0;
+            if ([x1, y1, z1, x2, y2, z2].some(Number.isNaN)) return;
+            const minX = Math.min(x1, x2), maxX = Math.max(x1, x2) + 1;
+            const minY = Math.min(y1, y2), maxY = Math.max(y1, y2) + 1;
+            const minZ = Math.min(z1, z2), maxZ = Math.max(z1, z2) + 1;
+            const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2, cz = (minZ + maxZ) / 2;
+            const maxR = Math.hypot(maxX - cx, maxY - cy, maxZ - cz) + 1;
+            const targets = dim.getEntities({ location: { x: cx, y: cy, z: cz }, maxDistance: maxR, excludeFamilies: ["inanimate"] });
+            for (const t of targets) {
+                const l = t.location;
+                if (l.x >= minX && l.x <= maxX && l.y >= minY && l.y <= maxY && l.z >= minZ && l.z <= maxZ) {
+                    dealDmg(t, dmg);
+                }
+            }
+            return;
+        }
         return;
     }
 
@@ -2885,14 +3313,47 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
         }
         return;
     }
+
     if (id === "cohel:bot") {
-        const [action, nameArg, optArg] = message.trim().split(/\s+/);
-        const botName = nameArg || "Bot";
+        const parts = message.trim().split(/\s+/).filter(Boolean);
+        const action = parts[0] || "";
+        const botName = parts[1] || "Bot";
+        const optArg = parts[2] || "";
 
         if (action === "spawn") {
             if (sourceEntity?.typeId === "minecraft:player") {
-                const isTest = (optArg?.toLowerCase() === "test");
+                const isTest = (optArg.toLowerCase() === "test");
                 spawnSimulatedBot(sourceEntity, botName, isTest);
+            }
+            return;
+        }
+        if (action === "respawn") {
+            const botData = activeBots.get(botName);
+            let targetLoc = botData?.spawnLoc || sourceEntity?.location;
+            const targetDim = botData?.spawnDim || sourceEntity?.dimension;
+            if (parts.length >= 5 && targetLoc) {
+                const rx = parseRelCoord(parts[2], targetLoc.x);
+                const ry = parseRelCoord(parts[3], targetLoc.y);
+                const rz = parseRelCoord(parts[4], targetLoc.z);
+                if (!Number.isNaN(rx) && !Number.isNaN(ry) && !Number.isNaN(rz)) {
+                    targetLoc = { x: rx, y: ry, z: rz };
+                }
+            }
+            if (botData && botData.simPlayer && botData.simPlayer.isValid) {
+                try {
+                    botData.simPlayer.respawn();
+                    if (targetLoc && targetDim) botData.simPlayer.teleport(targetLoc, { dimension: targetDim });
+                    const h = botData.simPlayer.getComponent("minecraft:health");
+                    if (h) h.resetToMaxValue();
+                    botData.simPlayer.addTag("cohel:bot");
+                    sourceEntity?.sendMessage?.(`§a[Bot] §f${botName} §aをリスポーンさせました`);
+                } catch (e) { notifyCohelError(sourceEntity, "BotRespawn", e); }
+            } else if (sourceEntity?.typeId === "minecraft:player") {
+                spawnSimulatedBot(sourceEntity, botName, false);
+                if (targetLoc && targetDim) {
+                    const newData = activeBots.get(botName);
+                    try { newData?.simPlayer?.teleport(targetLoc, { dimension: targetDim }); } catch { }
+                }
             }
             return;
         }
@@ -2919,7 +3380,6 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
         else if (action === "use") { sim.useItemInSlot(sim.selectedSlotIndex); }
         return;
     }
-
 
     if (id === "cohel:item_set") {
         if (sourceEntity?.typeId !== "minecraft:player") return;
@@ -3191,6 +3651,29 @@ world.beforeEvents.chatSend.subscribe((ev) => {
 world.afterEvents.entityHurt.subscribe((ev) => {
     const victim = ev.hurtEntity;
     const attacker = ev.damageSource?.damagingEntity;
+    const rawCause = String(ev.damageSource?.cause || "none").toLowerCase();
+    if (rawCause === "fall") {
+        const noFall = Boolean(getSetting("no_fall_all", false)) || Boolean(playerNoFallMap.get(victim.id)) || victim.hasTag("cohel:no_fall");
+        if (noFall) {
+            const h = victim.getComponent("minecraft:health");
+            if (h && h.currentValue > 0) {
+                h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + ev.damage));
+            }
+            return;
+        }
+    }
+    if (attacker && attacker.id !== victim.id && getSetting("team_ff", true) === false) {
+        const atkTeam = playerTeamMap.get(attacker.id);
+        const vicTeam = playerTeamMap.get(victim.id);
+        if (atkTeam && vicTeam && atkTeam === vicTeam) {
+            const h = victim.getComponent("minecraft:health");
+            if (h && h.currentValue > 0) {
+                h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + ev.damage));
+            }
+            return;
+        }
+    }
+
     if (!victim) return;
     if (victim.typeId === "minecraft:player") {
         addEventFlag(victim, "hurt");
@@ -3312,6 +3795,13 @@ world.afterEvents.playerSpawn.subscribe((ev) => {
         if (savedAtkPct !== 0) {
             playerAttackPctMap.set(p.id, savedAtkPct);
             setScore(p, "attack_x100", Math.round(savedAtkPct * 100));
+        }
+        const savedNoFall = Boolean(p.getDynamicProperty("cohel:no_fall"));
+        if (savedNoFall) playerNoFallMap.set(p.id, true);
+        const savedTeam = String(p.getDynamicProperty("cohel:team") || "");
+        if (savedTeam) {
+            playerTeamMap.set(p.id, savedTeam);
+            p.addTag(`cohel:team_${savedTeam}`);
         }
     }
 });
@@ -3543,6 +4033,26 @@ system.runInterval(() => {
 
         prevStates.set(pid, prev);
         eventFlags.set(pid, {});
+        const hState = hoverStateMap.get(pid);
+        if (hState) {
+            if (hState.remain > 1) {
+                hState.remain--;
+                try {
+                    player.addEffect("slow_falling", 10, { amplifier: 0, showParticles: false });
+                    const curVel = player.getVelocity();
+                    if (curVel.y < -0.02) {
+                        player.applyKnockback({ x: 0, z: 0 }, Math.min(0.25, -curVel.y));
+                    }
+                } catch { }
+            } else {
+                hoverStateMap.delete(pid);
+                try { player.removeEffect("slow_falling"); } catch { }
+            }
+        }
+        const isNoFall = Boolean(getSetting("no_fall_all", false)) || Boolean(playerNoFallMap.get(pid)) || player.hasTag("cohel:no_fall");
+        if (isNoFall && player.getVelocity().y < -0.65) {
+            try { player.addEffect("slow_falling", 6, { amplifier: 0, showParticles: false }); } catch { }
+        }
     }
 
  const activeDims = new Set(["overworld", "nether", "the_end"]);
@@ -3572,7 +4082,14 @@ system.runInterval(() => {
             } else if (data.mode === "attack") {
                 const nearby = sim.dimension.getEntities({
                     location: sim.location, maxDistance: 12, excludeFamilies: ["inanimate"]
-                }).filter(e => e.id !== sim.id && e.id !== data.targetId);
+                }).filter(e => {
+                    if (e.id === sim.id || e.id === data.targetId) return false;
+                    if (getSetting("team_ff", true) === false) {
+                        const ownerTeam = data.targetId ? playerTeamMap.get(data.targetId) : "";
+                        if (ownerTeam && playerTeamMap.get(e.id) === ownerTeam) return false;
+                    }
+                    return true;
+                });
 
                 if (nearby.length > 0) {
                     const enemy = nearby[0];
@@ -3595,6 +4112,10 @@ world.afterEvents.playerLeave.subscribe((ev) => {
     playerAttackAddMap.delete(ev.playerId);
     playerAttackPctMap.delete(ev.playerId);
     lastClickInfo.delete(ev.playerId);
+    hoverStateMap.delete(ev.playerId);
+    playerNoFallMap.delete(ev.playerId);
+    playerTeamMap.delete(ev.playerId);
+    
 });
 // ==========================================
 // ゲーム内説明書UI（cohel:help / 最新全機能対応）
@@ -3678,7 +4199,24 @@ const HELP_ENTRIES = [
         desc: "視線前方または指定座標にパーティクルを出し、角度・2D傾き・色・Molang変数を渡します。\nanchor:true を付けると影なし透明マーカー経由で360度＋上下角度に完全固定できます。\n\n§e【書式】§r\n・cohel:particle [ID] [距離] [オプション...]\n  向き固定: anchor:true\n  位置: pos:^左,^上,^前 または ~,~,~\n  角度: yaw:左右度 / pitch:上下度 / rot:度数|pitch|yaw\n  他: color:色 / speed:倍率 / scale:倍率 / life:秒 / count:個数 / molang:変数=値",
         sample: "/scriptevent cohel:particle mhou:mahoujin 2.5 anchor:true"
     },
-
+    {
+      key: "leap",
+      title: "cohel:leap / dash_dir / dash_vec / hover（立体機動・空中静止）",
+      desc: "指定座標への放物線リープや、前後左右上下への移動、空中ホバリングを行います。\n\n§e【書式】§r\n・cohel:leap [X Y Z] [速度] [高さ補正]\n・cohel:dash_dir [forward|back|left|right|up|down] [強さ] [高さ]\n・cohel:dash_vec [^左,^上,^前 または ~x,~y,~z] [強さ]\n・cohel:hover [tick数|stop] (0で無制限、stopで解除)",
+      sample: "/scriptevent cohel:leap {score:ray_x} {score:ray_y+1} {score:ray_z} 2.2 0.4"
+    },
+    {
+      key: "damage",
+      title: "cohel:damage（魔法ダイレクトダメージ・fill範囲対応）",
+      desc: "地形を壊さず視線先・球形・直方体fill範囲の敵に直接ダメージを与えます。\n\n§e【書式】§r\n・cohel:damage ray [距離] [威力] [半径] [self:false] [team:false]\n・cohel:damage area [X Y Z] [半径] [威力] [self:false] [team:false]\n・cohel:damage box [X1 Y1 Z1] [X2 Y2 Z2] [威力] [self:false] [team:false]\n・cohel:damage target [威力]",
+      sample: "/scriptevent cohel:damage ray 25 8 1.5 self:false team:false"
+    },
+    {
+      key: "team",
+      title: "cohel:team / no_fall（チーム・味方保護・落下ダメージ無効）",
+      desc: "チーム分け（cohel:team_[名]）と味方攻撃無効化、落下ダメージ無効化を行います。\n\n§e【書式】§r\n・cohel:team [join チーム名 | leave | clear | list | ff true|false]\n・cohel:no_fall [true|false] (またはタグ cohel:no_fall)",
+      sample: "/scriptevent cohel:team join red"
+    },
 ];
 
 function openHelpMainForm(player) {
