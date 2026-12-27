@@ -2197,7 +2197,26 @@ function openDynamicForm(player, rawMessage) {
 // scriptevent 受信処理（cohel: 統一 / 全コマンド変数展開済み）
 // ==========================================
 system.afterEvents.scriptEventReceive.subscribe((ev) => {
-    const { id, sourceEntity } = ev;
+    const { id, sourceBlock } = ev;
+    let sourceEntity = ev.sourceEntity;
+    if (!sourceEntity && sourceBlock) {
+        const bLoc = { x: sourceBlock.location.x + 0.5, y: sourceBlock.location.y, z: sourceBlock.location.z + 0.5 };
+        const bDim = sourceBlock.dimension;
+        sourceEntity = {
+            id: `block_${bLoc.x}_${bLoc.y}_${bLoc.z}`,
+            name: "CommandBlock",
+            typeId: "minecraft:command_block",
+            location: bLoc,
+            dimension: bDim,
+            getHeadLocation: () => ({ x: bLoc.x, y: bLoc.y + 0.5, z: bLoc.z }),
+            getViewDirection: () => ({ x: 0, y: 1, z: 0 }),
+            getRotation: () => ({ x: -90, y: 0 }),
+            getTags: () => [],
+            getEntitiesFromViewDirection: () => [],
+            getBlockFromViewDirection: () => undefined,
+            runCommand: (c) => bDim.runCommand(`execute positioned ${bLoc.x} ${bLoc.y} ${bLoc.z} run ${c}`)
+        };
+    }
     const allowNl = id !== "cohel:cmd";
     const message = id.startsWith("cohel:") ? formatPlaceholders(sourceEntity, ev.message, allowNl) : ev.message;
 
@@ -2773,9 +2792,16 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
     }
 
     if (id === "cohel:cmd") {
-        if (!sourceEntity) return;
         let cmd = message.trim().replace(/^\//, "");
-        try { sourceEntity.runCommand(cmd); } catch { }
+        if (!cmd) return;
+        if (sourceEntity) {
+            try { sourceEntity.runCommand(cmd); } catch { }
+        } else if (ev.sourceBlock) {
+            const bLoc = ev.sourceBlock.location;
+            try { ev.sourceBlock.dimension.runCommand(`execute positioned ${bLoc.x} ${bLoc.y} ${bLoc.z} run ${cmd}`); } catch { }
+        } else {
+            try { world.getDimension("overworld").runCommand(cmd); } catch { }
+        }
         return;
     }
 
