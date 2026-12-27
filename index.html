@@ -295,6 +295,14 @@
         <tr><td><strong>STEP 3</strong></td><td>ワールド編集画面 ＞「実験」から <strong>「ベータAPI（Beta APIs）」</strong> をオンにします。</td></tr>
         <tr><td><strong>STEP 4</strong></td><td>「ビヘイビアーパック」＞「有効」に <strong>cohel: Command Helper</strong> を入れてワールドを開始します。</td></tr>
       </table>
+    <div class="card">
+      <h2>📜 利用規約・注意事項</h2>
+      <ul style="margin:0;padding-left:18px;font-size:0.84rem;color:#94a3b8;line-height:1.6;">
+        <li><strong>自作発言・無断転載の禁止</strong>：本ツールやパックのコードを改変の有無を問わず自作として公開・配布する行為は禁止です。</li>
+        <li><strong>ワールド・動画利用</strong>：配布マップや動画配信への組み込み・利用は自由です。</li>
+        <li><strong>非公式ツール・免責</strong>：個人制作の非公式ツールです（Googleの生成AIを活用）。導入前のワールドバックアップを推奨します。</li>
+      </ul>
+    </div>
     </div>
   </div>
 
@@ -1673,7 +1681,7 @@ const savedShapes = new Map();
 const hoverStateMap = new Map();
 const playerNoFallMap = new Map();
 const playerTeamMap = new Map();
-
+const fireAttackerMap = new Map();
 
 let copyScoreRules = [];
 
@@ -3252,6 +3260,28 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
         return;
     }
 
+    const igniteEntity = (target, sec, attacker) => {
+        if (!target || !target.isValid) return;
+        try {
+            if (sec > 0) {
+                target.setOnFire(sec, true);
+                for (const t of target.getTags()) {
+                    if (t.startsWith("cohel:fire_by:")) target.removeTag(t);
+                }
+                if (attacker && attacker.isValid && attacker.name) {
+                    fireAttackerMap.set(target.id, { attackerId: attacker.id, untilTick: system.currentTick + Math.ceil(sec * 20) + 10 });
+                    target.addTag(`cohel:fire_by:${attacker.name}`);
+                }
+            } else {
+                target.extinguishFire(true);
+                fireAttackerMap.delete(target.id);
+                for (const t of target.getTags()) {
+                    if (t.startsWith("cohel:fire_by:")) target.removeTag(t);
+                }
+            }
+        } catch { }
+    };
+
     if (id === "cohel:fire") {
         if (!sourceEntity) return;
         const parts = message.trim().split(/\s+/).filter(Boolean);
@@ -3280,26 +3310,21 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
                 if (!t || !t.isValid) continue;
                 if (excludeSelf && t.id === sourceEntity.id) continue;
                 if (excludeTeam && myTeam && playerTeamMap.get(t.id) === myTeam) continue;
-                try {
-                    if (sec > 0) t.setOnFire(sec, true);
-                    else t.extinguishFire(true);
-                } catch { }
+            igniteEntity(t, sec, sourceEntity);
+            
             }
             return;
         }
 
-        if (sub === "off" || sub === "extinguish" || sub === "stop") {
-            try { sourceEntity.extinguishFire(true); } catch { }
-            return;
-        }
-        const sec = parseFloat(sub);
-        if (!Number.isNaN(sec)) {
-            try {
-                if (sec > 0) sourceEntity.setOnFire(sec, true);
-                else sourceEntity.extinguishFire(true);
-            } catch { }
-        }
-        return;
+   if (sub === "off" || sub === "extinguish" || sub === "stop") {
+       igniteEntity(sourceEntity, 0, null);
+       return;
+   }
+   const sec = parseFloat(sub);
+   if (!Number.isNaN(sec)) {
+       igniteEntity(sourceEntity, sec, sourceEntity);
+   }
+   return;
     }
 
     if (id === "cohel:team") {
@@ -3382,7 +3407,7 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
             if (!canHit(ent) || amount <= 0) return;
             try {
                 ent.applyDamage(amount, { cause: dmgCause, damagingEntity: sourceEntity });
-                if (fireSec > 0) ent.setOnFire(fireSec, true);
+           if (fireSec > 0) igniteEntity(ent, fireSec, sourceEntity);
             } catch { }
         };
 
@@ -4042,9 +4067,16 @@ world.beforeEvents.chatSend.subscribe((ev) => {
 });
 
 world.afterEvents.entityHurt.subscribe((ev) => {
-    const victim = ev.hurtEntity;
-    const attacker = ev.damageSource?.damagingEntity;
-    const rawCause = String(ev.damageSource?.cause || "none").toLowerCase();
+  const victim = ev.hurtEntity;
+  let attacker = ev.damageSource?.damagingEntity;
+  const rawCause = String(ev.damageSource?.cause || "none").toLowerCase();
+  if (!attacker && (rawCause === "firetick" || rawCause === "fire")) {
+      const fInfo = fireAttackerMap.get(victim.id);
+      if (fInfo && fInfo.untilTick >= system.currentTick) {
+          attacker = world.getAllPlayers().find(p => p.id === fInfo.attackerId) || victim.dimension.getEntities().find(e => e.id === fInfo.attackerId);
+      }
+  }
+
     if (rawCause === "fall") {
         const noFall = Boolean(getSetting("no_fall_all", false)) || Boolean(playerNoFallMap.get(victim.id)) || victim.hasTag("cohel:no_fall");
         if (noFall) {
@@ -4135,8 +4167,15 @@ world.afterEvents.projectileHitEntity.subscribe((ev) => {
 });
 
 world.afterEvents.entityDie.subscribe((ev) => {
-    const dead = ev.deadEntity;
-    const killer = ev.damageSource?.damagingEntity;
+  const dead = ev.deadEntity;
+  let killer = ev.damageSource?.damagingEntity;
+  if (!killer) {
+      const fInfo = fireAttackerMap.get(dead.id);
+      if (fInfo && fInfo.untilTick >= system.currentTick) {
+          killer = world.getAllPlayers().find(p => p.id === fInfo.attackerId) || dead.dimension.getEntities().find(e => e.id === fInfo.attackerId);
+      }
+  }
+  fireAttackerMap.delete(dead.id);
 
     if (dead?.typeId === "minecraft:player") addEventFlag(dead, "death");
     if (killer?.typeId === "minecraft:player") {
@@ -4362,6 +4401,10 @@ system.runInterval(() => {
             syncTag(player, `cohel:${key}_trig`, active && !prev[key]);
             prev[key] = active;
         }
+     if (!states.fire && fireAttackerMap.has(pid)) {
+         fireAttackerMap.delete(pid);
+         for (const t of player.getTags()) { if (t.startsWith("cohel:fire_by:")) player.removeTag(t); }
+     }
 
         // 9. 単発トリガータグ ＆ クリック原因タグ
         syncTag(player, "cohel:rclick_trig", !!flags.rclick);
@@ -4513,7 +4556,8 @@ world.afterEvents.playerLeave.subscribe((ev) => {
     hoverStateMap.delete(ev.playerId);
     playerNoFallMap.delete(ev.playerId);
     playerTeamMap.delete(ev.playerId);
-    
+    fireAttackerMap.delete(ev.playerId);
+
 });
 // ==========================================
 // ゲーム内説明書UI（cohel:help / 最新全機能対応）
