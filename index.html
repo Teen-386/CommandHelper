@@ -1569,6 +1569,10 @@
   renderEls();
   updatePackInfo();
   build();
+  const initParam = new URLSearchParams(location.search).get("view") || location.hash.replace("#", "");
+  if (initParam && document.getElementById("view-" + initParam)) {
+    openView(initParam);
+  }
 </script>
 
 <script type="text/plain" id="raw-main-js">
