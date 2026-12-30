@@ -687,7 +687,7 @@
       short: "ボタン選択・設定入力・確認フォームの表示（押した時コマンド実行対応）",
       detail: `画面にUIウィンドウを表示します。押した番号はスコア <code>form_res</code> とタグ <code>cohel:form_1</code> 等に入ります。JSON形式の <code>cmd</code> や、短縮形式の <code>&gt;コマンド</code> でボタンを押した瞬間に直接コマンドを発動できます。`,
       args: [
-        ["JSON形式 (action)", "<code>{\"type\":\"action\",\"title\":\"題名\",\"body\":\"本文\",\"buttons\":[{\"text\":\"ボタン\",\"icon\":\"textures/items/apple\",\"cmd\":\"give @s apple\"}]}</code>"],
+        ["JSON形式 (action)", "<code>{\"type\":\"action\",\"title\":\"題名\",\"body\":\"本文\",\"buttons\":[{\"text\":\"ボタン\",\"icon\":\"textures/items/apple\",\"cmd\":\"give @s apple\"}]}</code><br>タグ条件オプション: <code>\"ifTag\":\"vip\"</code>(タグ有のみ表示) / <code>\"notTag\":\"done\"</code>(タグ無のみ表示) / <code>\"lockTag\":\"vip\"</code> + <code>\"lockText\":\"🔒未解放\"</code>, <code>\"lockIcon\":\"...\"</code>, <code>\"lockCmd\":\"...\"</code>"],
         ["JSON形式 (modal)", "<code>{\"type\":\"modal\",\"title\":\"題名\",\"elements\":[{\"kind\":\"input\",\"prefix\":\"job_\",\"label\":\"職業\"}],\"onSubmit\":\"say 完了\"}</code>"],
         ["JSON形式 (confirm)", "<code>{\"type\":\"confirm\",\"title\":\"確認\",\"body\":\"本文\",\"yes\":\"はい\",\"no\":\"いいえ\",\"yesCmd\":\"...\",\"noCmd\":\"...\"}</code>"],
         ["短縮形式 (|区切り)", "<code>action|題名|本文|ボタン1>コマンド1|ボタン2@アイコン>コマンド2</code>"]
@@ -1158,6 +1158,18 @@
         <input style="flex:1" placeholder="ボタン名" value="${b.text}" oninput="btns[${i}].text=this.value;build()">
         <input style="flex:1" placeholder="アイコン(任意)" value="${b.icon}" oninput="btns[${i}].icon=this.value;build()">
         <input style="flex:2" placeholder="押した時のコマンド(任意)" value="${b.cmd}" oninput="btns[${i}].cmd=this.value;build()">
+        <select style="width:120px" onchange="btns[${i}].tagMode=this.value;renderBtns();build()">
+          <option value="" ${!b.tagMode ? "selected" : ""}>常に表示</option>
+          <option value="ifTag" ${b.tagMode === "ifTag" ? "selected" : ""}>タグ有のみ表示</option>
+          <option value="notTag" ${b.tagMode === "notTag" ? "selected" : ""}>タグ無のみ表示</option>
+          <option value="lockTag" ${b.tagMode === "lockTag" ? "selected" : ""}>タグ無でロック化</option>
+        </select>
+        ${b.tagMode ? `<input style="width:105px" placeholder="条件タグ名" value="${b.tagVal || ""}" oninput="btns[${i}].tagVal=this.value;build()">` : ""}
+        ${b.tagMode === "lockTag" ? `
+          <input style="flex:1" placeholder="ロック時ボタン名" value="${b.lockText || ""}" oninput="btns[${i}].lockText=this.value;build()">
+          <input style="flex:1" placeholder="ロック時アイコン(任意)" value="${b.lockIcon || ""}" oninput="btns[${i}].lockIcon=this.value;build()">
+          <input style="flex:2" placeholder="ロック時コマンド(任意)" value="${b.lockCmd || ""}" oninput="btns[${i}].lockCmd=this.value;build()">
+        ` : ""}
         <button class="btn-del" onclick="btns.splice(${i},1);renderBtns();build()">削除</button>
       </div>`;
     });
@@ -1177,14 +1189,34 @@
     });
   }
 
+
   function build() {
     const pre = document.getElementById("prefix").value;
     const m = document.getElementById("mode").value;
     let c = "";
     if (m === "action") {
-      const o = { type: "action", title: document.getElementById("fa-title").value, body: document.getElementById("fa-body").value, buttons: btns.map(b => { const x = { text: b.text }; if (b.icon) x.icon = b.icon; if (b.cmd) x.cmd = b.cmd; return x; }) };
+      const o = {
+        type: "action",
+        title: document.getElementById("fa-title").value,
+        body: document.getElementById("fa-body").value,
+        buttons: btns.map(b => {
+          const x = { text: b.text };
+          if (b.icon) x.icon = b.icon;
+          if (b.cmd) x.cmd = b.cmd;
+          if (b.tagMode && b.tagVal) {
+            x[b.tagMode] = b.tagVal.trim();
+            if (b.tagMode === "lockTag") {
+              if (b.lockText) x.lockText = b.lockText;
+              if (b.lockIcon) x.lockIcon = b.lockIcon;
+              if (b.lockCmd) x.lockCmd = b.lockCmd;
+            }
+          }
+          return x;
+        })
+      };
       c = `scriptevent cohel:form ${JSON.stringify(o)}`;
     } else if (m === "modal") {
+
       const o = { type: "modal", title: document.getElementById("fm-title").value, elements: els.map(e => e.kind === "dropdown" ? { kind: "dropdown", score: e.score, label: e.label, options: String(e.options).split(",") } : e) };
       const s = document.getElementById("fm-sub").value.trim();
       if (s) o.onSubmit = s;
@@ -2266,22 +2298,41 @@ function openDynamicForm(player, rawMessage) {
         if (type === "action") {
             const form = new ActionFormData().title(String(data.title || "")).body(String(data.body || ""));
             const buttons = Array.isArray(data.buttons) ? data.buttons : [];
-            for (const btn of buttons) {
-                if (typeof btn === "string") form.button(btn);
-                else if (btn && typeof btn === "object") {
-                    if (btn.icon) form.button(String(btn.text || ""), String(btn.icon));
-                    else form.button(String(btn.text || ""));
+            const shownButtons = [];
+
+            for (let idx = 0; idx < buttons.length; idx++) {
+                const btn = buttons[idx];
+                const origNum = idx + 1;
+                if (typeof btn === "string") {
+                    form.button(btn);
+                    shownButtons.push({ origNum, cmd: "" });
+                    continue;
                 }
+                if (!btn || typeof btn !== "object") continue;
+
+                if (btn.ifTag && !player.hasTag(String(btn.ifTag))) continue;
+                if (btn.notTag && player.hasTag(String(btn.notTag))) continue;
+
+                const isLocked = Boolean(btn.lockTag && !player.hasTag(String(btn.lockTag)));
+                const dispText = isLocked ? String(btn.lockText || ("§8🔒 " + (btn.text || ""))) : String(btn.text || "");
+                const dispIcon = isLocked ? (btn.lockIcon || btn.icon || "") : (btn.icon || "");
+                const runCmd = isLocked ? String(btn.lockCmd || "") : String(btn.cmd || "");
+
+                if (dispIcon) form.button(dispText, String(dispIcon));
+                else form.button(dispText);
+
+                shownButtons.push({ origNum, cmd: runCmd });
             }
+
             showFormSafely(form, player).then((res) => {
                 if (res.canceled) return;
-                const num = res.selection + 1;
-                setScore(player, "form_res", num);
+                const picked = shownButtons[res.selection];
+                if (!picked) return;
+                setScore(player, "form_res", picked.origNum);
                 for (const t of player.getTags()) { if (/^cohel:form_\d+$/.test(t)) player.removeTag(t); }
-                player.addTag(`cohel:form_${num}`);
-                const selectedBtn = buttons[res.selection];
-                if (selectedBtn && typeof selectedBtn === "object" && selectedBtn.cmd) {
-                    const runCmd = formatPlaceholders(player, String(selectedBtn.cmd)).replace(/^\//, "");
+                player.addTag(`cohel:form_${picked.origNum}`);
+                if (picked.cmd) {
+                    const runCmd = formatPlaceholders(player, picked.cmd).replace(/^\//, "");
                     try { player.runCommand(runCmd); } catch { }
                 }
             });
