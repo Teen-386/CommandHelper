@@ -1,13 +1,13 @@
 # ⚡ cohel: Command Helper
 
-Minecraft Bedrock Edition（マイクラ統合版）のコマンド制作・配布マップ・空島バトル・PvP/RPG開発を劇的に拡張する **Script API ベースの高機能コマンド補助アドオン（`cohel_helper.mcpack`）＆ ブラウザ完結型ジェネレーター** です。
+Minecraft Bedrock Edition（マイクラ統合版）のコマンド制作・配布マップ・PvP/RPG開発を劇的に拡張する **Script API ベースの高機能コマンド補助アドオン（`cohel_helper.mcpack`）＆ ブラウザ完結型ジェネレーター** です。
 
 選択・入力した設定や外部 `player.json` データが外部サーバーに送信されることは一切なく、すべてのアドオン生成処理が自分のスマホ・PCのブラウザ内だけで完結します。
 
 🌐 **Webポータル＆ジェネレーターを開く（GitHub Pages）**
-* **トップメニュー**：[https://github.io](https://github.io)
-* **アドオンDL・カスタム設定直リンク**：[https://github.io](https://github.io)
-* **scriptevent 全コマンド一覧直リンク**：[https://github.io](https://github.io)
+* **トップメニュー**：[https://github.io](https://teen-386.github.io/CommandHelper/)
+* **アドオンDL・カスタム設定直リンク**：[https://teen-386.github.io/CommandHelper/#install](https://teen-386.github.io/CommandHelper/#install)
+* **scriptevent 全コマンド一覧直リンク**：[https://teen-386.github.io/CommandHelper/#scriptevents](https://teen-386.github.io/CommandHelper/#scriptevents)
 
 ---
 
